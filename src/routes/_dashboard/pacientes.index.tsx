@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   listarPacientes,
   pacientesFicticios,
   excluirPaciente,
-  pacienteEhSalvo,
+  consumirMensagemPacientes,
   type Paciente,
 } from "@/lib/pacientes";
 
@@ -26,10 +26,11 @@ export const Route = createFileRoute("/_dashboard/pacientes/")({
 function PacientesPage() {
   const [pacientes, setPacientes] = useState<Paciente[]>(pacientesFicticios);
   const [confirmando, setConfirmando] = useState<Paciente | null>(null);
-  const [excluido, setExcluido] = useState(false);
+  const [mensagem, setMensagem] = useState("");
 
   useEffect(() => {
     setPacientes(listarPacientes());
+    setMensagem(consumirMensagemPacientes());
   }, []);
 
   const confirmarExclusao = () => {
@@ -37,8 +38,8 @@ function PacientesPage() {
     excluirPaciente(confirmando.id);
     setPacientes(listarPacientes());
     setConfirmando(null);
-    setExcluido(true);
-    setTimeout(() => setExcluido(false), 3000);
+    setMensagem("Paciente excluído com sucesso");
+    setTimeout(() => setMensagem(""), 3000);
   };
 
   return (
@@ -57,9 +58,9 @@ function PacientesPage() {
         </Link>
       </div>
 
-      {excluido && (
+      {mensagem && (
         <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
-          Paciente excluído com sucesso
+          {mensagem}
         </div>
       )}
 
@@ -96,7 +97,16 @@ function PacientesPage() {
                   </span>
                 </td>
                 <td className="px-6 py-3">
-                  {pacienteEhSalvo(p.id) && (
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to="/pacientes/$pacienteId/editar"
+                      params={{ pacienteId: p.id }}
+                      aria-label={`Editar ${p.nome}`}
+                      title="Editar paciente"
+                      className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setConfirmando(p)}
@@ -106,7 +116,7 @@ function PacientesPage() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  )}
+                  </div>
                 </td>
               </tr>
             ))}

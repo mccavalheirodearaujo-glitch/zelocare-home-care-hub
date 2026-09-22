@@ -5,7 +5,6 @@ import {
   Users,
   Stethoscope,
   BedDouble,
-  Link2,
   ClipboardList,
   LogOut,
 } from "lucide-react";
@@ -19,7 +18,6 @@ const menu = [
   { to: "/usuarios", label: "Usuários", icon: Users },
   { to: "/tecnicos", label: "Técnicos", icon: Stethoscope },
   { to: "/pacientes", label: "Pacientes", icon: BedDouble },
-  { to: "/vinculos", label: "Vínculos", icon: Link2 },
   { to: "/evolucoes", label: "Evoluções", icon: ClipboardList },
 ] as const;
 

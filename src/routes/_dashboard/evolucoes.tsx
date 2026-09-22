@@ -16,9 +16,9 @@ export const Route = createFileRoute("/_dashboard/evolucoes")({
 
 const evolucoes = [
   { paciente: "João Pereira", tecnico: "Carla Nogueira", data: "22/09/2026", turno: "Manhã", resumo: "Sinais vitais estáveis, medicação administrada.", status: "Concluída" },
-  { paciente: "Maria Silva", tecnico: "Rafael Souza", data: "22/09/2026", turno: "Tarde", resumo: "Curativo realizado, paciente colaborativa.", status: "Em andamento" },
+  { paciente: "Maria Silva", tecnico: "Rafael Souza", data: "22/09/2026", turno: "Tarde", resumo: "Curativo realizado, paciente colaborativa.", status: "Aberta" },
   { paciente: "Antônio Costa", tecnico: "Juliana Freitas", data: "22/09/2026", turno: "Manhã", resumo: "Fisioterapia motora, boa resposta.", status: "Concluída" },
-  { paciente: "Francisca Lima", tecnico: "Paulo Mendes", data: "21/09/2026", turno: "Noite", resumo: "Aguardando registro do plantão.", status: "Pendente" },
+  { paciente: "Francisca Lima", tecnico: "Paulo Mendes", data: "21/09/2026", turno: "Noite", resumo: "Aguardando registro do plantão.", status: "Aberta" },
 ];
 
 function EvolucoesPage() {
