@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BedDouble, Stethoscope, ClipboardList, Link2, Plus } from "lucide-react";
+import { BedDouble, Stethoscope, ClipboardList, Plus } from "lucide-react";
 
 export const Route = createFileRoute("/_dashboard/home")({
   head: () => ({
     meta: [
       { title: "Dashboard — ZeloCare" },
-      { name: "description", content: "Visão geral da clínica de Home Care: pacientes, técnicos, evoluções e vínculos." },
+      { name: "description", content: "Visão geral da clínica de Home Care: pacientes, técnicos e evoluções." },
       { property: "og:title", content: "Dashboard — ZeloCare" },
       { property: "og:description", content: "Visão geral da clínica de Home Care." },
       { property: "og:type", content: "website" },
@@ -19,31 +19,26 @@ const cards = [
   { label: "Pacientes Ativos", valor: 32, icon: BedDouble },
   { label: "Técnicos", valor: 18, icon: Stethoscope },
   { label: "Evoluções Hoje", valor: 24, icon: ClipboardList },
-  { label: "Vínculos Ativos", valor: 46, icon: Link2 },
 ];
 
 const atalhos = [
   { label: "Novo Paciente", to: "/pacientes/novo" },
   { label: "Novo Técnico", to: "/tecnicos" },
   { label: "Nova Evolução", to: "/evolucoes" },
-  { label: "Novo Vínculo", to: "/vinculos" },
 ] as const;
 
 const evolucoes = [
   { paciente: "João Pereira", tecnico: "Carla Nogueira", data: "22/09/2026", turno: "Manhã", status: "Concluída" },
-  { paciente: "Maria Silva", tecnico: "Rafael Souza", data: "22/09/2026", turno: "Tarde", status: "Em andamento" },
+  { paciente: "Maria Silva", tecnico: "Rafael Souza", data: "22/09/2026", turno: "Tarde", status: "Aberta" },
   { paciente: "Antônio Costa", tecnico: "Juliana Freitas", data: "22/09/2026", turno: "Manhã", status: "Concluída" },
-  { paciente: "Francisca Lima", tecnico: "Paulo Mendes", data: "21/09/2026", turno: "Noite", status: "Pendente" },
+  { paciente: "Francisca Lima", tecnico: "Paulo Mendes", data: "21/09/2026", turno: "Noite", status: "Aberta" },
   { paciente: "José Almeida", tecnico: "Carla Nogueira", data: "21/09/2026", turno: "Tarde", status: "Concluída" },
 ];
 
 function StatusBadge({ status }: { status: string }) {
-  const styles =
-    status === "Concluída"
-      ? "bg-accent text-accent-foreground"
-      : status === "Em andamento"
-        ? "bg-secondary text-secondary-foreground"
-        : "bg-muted text-muted-foreground";
+  const styles = status === "Concluída"
+    ? "bg-accent text-accent-foreground"
+    : "bg-muted text-muted-foreground";
   return <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${styles}`}>{status}</span>;
 }
 
