@@ -140,6 +140,12 @@ function NovoPacientePage() {
           </div>
         </section>
 
+        {sucesso && (
+          <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+            Paciente cadastrado com sucesso
+          </div>
+        )}
+
         <div className="flex justify-end gap-3">
           <button
             type="button"
