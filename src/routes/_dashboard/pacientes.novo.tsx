@@ -7,9 +7,11 @@ import {
   mascaraCPF,
   mascaraCEP,
   mascaraTelefone,
+  mascaraData,
   cpfValido,
   cepValido,
   telefoneValido,
+  dataNascimentoValida,
 } from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/pacientes/novo")({
@@ -73,6 +75,8 @@ function validar(form: Form): Erros {
   if (!form.cpf.trim()) erros.cpf = "Informe o CPF.";
   else if (!cpfValido(form.cpf)) erros.cpf = "CPF deve conter 11 dígitos.";
   if (!form.nascimento) erros.nascimento = "Informe a data de nascimento.";
+  else if (!dataNascimentoValida(form.nascimento))
+    erros.nascimento = "Data inválida. Use o formato DD/MM/AAAA.";
   if (!form.endereco.trim()) erros.endereco = "Informe o endereço.";
   if (!form.numero.trim()) erros.numero = "Informe o número.";
   if (!form.bairro.trim()) erros.bairro = "Informe o bairro.";
@@ -112,8 +116,7 @@ function NovoPacientePage() {
       setErros(novosErros);
       return;
     }
-    const [ano, mes, dia] = form.nascimento.split("-");
-    salvarPaciente({ ...form, nascimento: `${dia}/${mes}/${ano}` });
+    salvarPaciente({ ...form });
     setSucesso(true);
     setTimeout(() => navigate({ to: "/pacientes" }), 1200);
   };
@@ -144,7 +147,13 @@ function NovoPacientePage() {
               />
             </Campo>
             <Campo label="Data de Nascimento" erro={erros.nascimento}>
-              <input type="date" className={inputClass} value={form.nascimento} onChange={set("nascimento")} />
+              <input
+                className={inputClass}
+                value={form.nascimento}
+                onChange={(e) => atualizar("nascimento", mascaraData(e.target.value))}
+                inputMode="numeric"
+                placeholder="DD/MM/AAAA"
+              />
             </Campo>
             <div className="md:col-span-2">
               <Campo label="Endereço" erro={erros.endereco}>

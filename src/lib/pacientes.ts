@@ -48,6 +48,15 @@ export function listarPacientes(): Paciente[] {
   return [...lerPacientesSalvos().reverse(), ...pacientesFicticios];
 }
 
+export function excluirPaciente(id: string): void {
+  const restantes = lerPacientesSalvos().filter((p) => p.id !== id);
+  window.localStorage.setItem(CHAVE, JSON.stringify(restantes));
+}
+
+export function pacienteEhSalvo(id: string): boolean {
+  return lerPacientesSalvos().some((p) => p.id === id);
+}
+
 // ---- Máscaras ----
 export const mascaraCPF = (v: string) =>
   v.replace(/\D/g, "").slice(0, 11)
@@ -64,6 +73,24 @@ export const mascaraTelefone = (v: string) => {
     return d.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{4})(\d)/, "$1-$2");
   }
   return d.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{5})(\d)/, "$1-$2");
+};
+
+export const mascaraData = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+};
+
+export const dataNascimentoValida = (v: string) => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+  if (!m) return false;
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  const ano = Number(m[3]);
+  if (mes < 1 || mes > 12 || dia < 1 || ano < 1900 || ano > new Date().getFullYear()) return false;
+  const data = new Date(ano, mes - 1, dia);
+  return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia;
 };
 
 export const cpfValido = (v: string) => v.replace(/\D/g, "").length === 11;
