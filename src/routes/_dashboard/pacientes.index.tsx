@@ -1,7 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
-import { listarPacientes, pacientesFicticios, type Paciente } from "@/lib/pacientes";
+import { Plus, Trash2 } from "lucide-react";
+import {
+  listarPacientes,
+  pacientesFicticios,
+  excluirPaciente,
+  pacienteEhSalvo,
+  type Paciente,
+} from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/pacientes/")({
   head: () => ({
@@ -19,10 +25,21 @@ export const Route = createFileRoute("/_dashboard/pacientes/")({
 
 function PacientesPage() {
   const [pacientes, setPacientes] = useState<Paciente[]>(pacientesFicticios);
+  const [confirmando, setConfirmando] = useState<Paciente | null>(null);
+  const [excluido, setExcluido] = useState(false);
 
   useEffect(() => {
     setPacientes(listarPacientes());
   }, []);
+
+  const confirmarExclusao = () => {
+    if (!confirmando) return;
+    excluirPaciente(confirmando.id);
+    setPacientes(listarPacientes());
+    setConfirmando(null);
+    setExcluido(true);
+    setTimeout(() => setExcluido(false), 3000);
+  };
 
   return (
     <div className="space-y-6">
@@ -40,29 +57,36 @@ function PacientesPage() {
         </Link>
       </div>
 
-      <div className="rounded-xl border border-border bg-card shadow-sm">
+      {excluido && (
+        <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+          Paciente excluído com sucesso
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
               <th className="px-6 py-3 font-medium">Nome</th>
-              <th className="px-6 py-3 font-medium">CPF</th>
+              <th className="px-6 py-3 font-medium whitespace-nowrap">CPF</th>
               <th className="px-6 py-3 font-medium">Nascimento</th>
               <th className="px-6 py-3 font-medium">Cidade</th>
               <th className="px-6 py-3 font-medium">Tipo de Atendimento</th>
               <th className="px-6 py-3 font-medium">Status</th>
+              <th className="px-6 py-3 font-medium">Ações</th>
             </tr>
           </thead>
           <tbody>
             {pacientes.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="px-6 py-3 font-medium text-foreground">{p.nome}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.cpf}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.nascimento}</td>
+                <td className="px-6 py-3 text-muted-foreground whitespace-nowrap">{p.cpf}</td>
+                <td className="px-6 py-3 text-muted-foreground whitespace-nowrap">{p.nascimento}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.cidade}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.tipoAtendimento}</td>
                 <td className="px-6 py-3">
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
                       p.status === "Ativo"
                         ? "bg-accent text-accent-foreground"
                         : "bg-muted text-muted-foreground"
@@ -71,11 +95,52 @@ function PacientesPage() {
                     {p.status}
                   </span>
                 </td>
+                <td className="px-6 py-3">
+                  {pacienteEhSalvo(p.id) && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmando(p)}
+                      aria-label={`Excluir ${p.nome}`}
+                      title="Excluir paciente"
+                      className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {confirmando && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg">
+            <h3 className="text-base font-semibold text-foreground">Excluir paciente</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Tem certeza que deseja excluir este paciente?
+            </p>
+            <p className="mt-1 text-sm font-medium text-foreground">{confirmando.nome}</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmando(null)}
+                className="rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarExclusao}
+                className="rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition hover:opacity-90"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
