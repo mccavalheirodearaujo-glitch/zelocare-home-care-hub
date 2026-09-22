@@ -59,7 +59,7 @@ function PacientesPage() {
                 <td className="px-6 py-3 text-muted-foreground">{p.cpf}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.nascimento}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.cidade}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.tipo}</td>
+                <td className="px-6 py-3 text-muted-foreground">{p.tipoAtendimento}</td>
                 <td className="px-6 py-3">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${
