@@ -97,7 +97,9 @@ function pacienteParaForm(paciente: Paciente): Form {
     tipoAtendimento: paciente.tipoAtendimento,
     responsavel: paciente.responsavel,
     telefoneResponsavel: paciente.telefoneResponsavel,
-    status: paciente.status === "Alta" ? "Internado no Hospital" : paciente.status,
+    status: paciente.status === "Alta" || paciente.status === "Internado no Hospital"
+      ? "Internado"
+      : paciente.status === "Atendimento Suspenso" ? "Suspenso" : paciente.status,
     assinatura: paciente.assinatura ?? "",
   };
 }
@@ -234,9 +236,9 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             <Campo label="Status do Paciente">
               <select className={inputClass} value={form.status} onChange={set("status")}>
                 <option>Ativo</option>
-                <option>Internado no Hospital</option>
+                 <option>Internado</option>
                 <option>Óbito</option>
-                <option>Atendimento Suspenso</option>
+                 <option>Suspenso</option>
               </select>
             </Campo>
             <Campo label="Responsável/Familiar" erro={erros.responsavel}>

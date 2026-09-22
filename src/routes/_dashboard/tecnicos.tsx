@@ -1,28 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { listarTecnicos, type Tecnico } from "@/lib/tecnicos";
 
 export const Route = createFileRoute("/_dashboard/tecnicos")({
   head: () => ({
     meta: [
       { title: "Técnicos — ZeloCare" },
       { name: "description", content: "Equipe técnica de enfermagem da clínica de Home Care." },
-      { property: "og:title", content: "Técnicos — ZeloCare" },
-      { property: "og:description", content: "Equipe técnica de enfermagem da clínica de Home Care." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TecnicosPage,
 });
 
-const tecnicos = [
-  { nome: "Carla Nogueira", registro: "COREN-CE 123.456", funcao: "Técnica de Enfermagem", turno: "Manhã", status: "Ativo" },
-  { nome: "Rafael Souza", registro: "COREN-CE 234.567", funcao: "Técnico de Enfermagem", turno: "Tarde", status: "Ativo" },
-  { nome: "Juliana Freitas", registro: "COREN-CE 345.678", funcao: "Enfermeira", turno: "Manhã", status: "Ativo" },
-  { nome: "Paulo Mendes", registro: "COREN-CE 456.789", funcao: "Técnico de Enfermagem", turno: "Noite", status: "Ativo" },
-  { nome: "Fernanda Rocha", registro: "COREN-CE 567.890", funcao: "Fisioterapeuta", turno: "Tarde", status: "Inativo" },
-];
-
 function TecnicosPage() {
+  const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
+
+  useEffect(() => {
+    setTecnicos(listarTecnicos());
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -42,7 +38,7 @@ function TecnicosPage() {
           </thead>
           <tbody>
             {tecnicos.map((t) => (
-              <tr key={t.registro} className="border-b border-border last:border-0 hover:bg-muted/50">
+              <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="px-6 py-3 font-medium text-foreground">{t.nome}</td>
                 <td className="px-6 py-3 text-muted-foreground">{t.registro}</td>
                 <td className="px-6 py-3 text-muted-foreground">{t.funcao}</td>

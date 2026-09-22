@@ -25,7 +25,7 @@ export const pacientesFicticios: Paciente[] = [
   { id: "f2", nome: "Maria Silva", cpf: "987.654.321-00", nascimento: "05/07/1955", endereco: "Av. Brasil", numero: "45", bairro: "Parque Soledade", cidade: "Caucaia", uf: "CE", cep: "61600-000", tipoAtendimento: "Particular", responsavel: "Carlos Silva", telefoneResponsavel: "(85) 99999-0002", status: "Ativo" },
   { id: "f3", nome: "Antônio Costa", cpf: "456.789.123-00", nascimento: "23/11/1940", endereco: "Rua São Paulo", numero: "800", bairro: "Aldeota", cidade: "Fortaleza", uf: "CE", cep: "60150-000", tipoAtendimento: "Particular", responsavel: "Marta Costa", telefoneResponsavel: "(85) 99999-0003", status: "Ativo" },
   { id: "f4", nome: "Francisca Lima", cpf: "321.654.987-00", nascimento: "30/01/1962", endereco: "Rua Ceará", numero: "12", bairro: "Pajuçara", cidade: "Maracanaú", uf: "CE", cep: "61900-000", tipoAtendimento: "Processo Judicial", responsavel: "Pedro Lima", telefoneResponsavel: "(85) 99999-0004", status: "Ativo" },
-  { id: "f5", nome: "José Almeida", cpf: "654.321.987-00", nascimento: "18/09/1950", endereco: "Rua Bahia", numero: "301", bairro: "Messejana", cidade: "Fortaleza", uf: "CE", cep: "60840-000", tipoAtendimento: "Particular", responsavel: "Luiza Almeida", telefoneResponsavel: "(85) 99999-0005", status: "Internado no Hospital" },
+  { id: "f5", nome: "José Almeida", cpf: "654.321.987-00", nascimento: "18/09/1950", endereco: "Rua Bahia", numero: "301", bairro: "Messejana", cidade: "Fortaleza", uf: "CE", cep: "60840-000", tipoAtendimento: "Particular", responsavel: "Luiza Almeida", telefoneResponsavel: "(85) 99999-0005", status: "Internado" },
   { id: "f6", nome: "Rita Souza", cpf: "789.123.456-00", nascimento: "02/05/1945", endereco: "Rua do Sol", numero: "77", bairro: "Centro", cidade: "Eusébio", uf: "CE", cep: "61760-000", tipoAtendimento: "Processo Judicial", responsavel: "Hugo Souza", telefoneResponsavel: "(85) 99999-0006", status: "Ativo" },
 ];
 
@@ -104,9 +104,11 @@ function lerIdsExcluidos(): string[] {
 }
 
 function normalizarStatusPaciente(paciente: Paciente): Paciente {
-  return paciente.status === "Alta"
-    ? { ...paciente, status: "Internado no Hospital" }
-    : paciente;
+  if (paciente.status === "Alta" || paciente.status === "Internado no Hospital") {
+    return { ...paciente, status: "Internado" };
+  }
+  if (paciente.status === "Atendimento Suspenso") return { ...paciente, status: "Suspenso" };
+  return paciente;
 }
 
 // ---- Máscaras ----

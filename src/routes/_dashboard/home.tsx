@@ -1,51 +1,63 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { BedDouble, Stethoscope, ClipboardList, Plus } from "lucide-react";
+import { listarPacientes } from "@/lib/pacientes";
+import { listarTecnicos } from "@/lib/tecnicos";
+import { listarEvolucoes } from "@/lib/evolucoes";
 
 export const Route = createFileRoute("/_dashboard/home")({
   head: () => ({
     meta: [
       { title: "Dashboard — ZeloCare" },
       { name: "description", content: "Visão geral da clínica de Home Care: pacientes, técnicos e evoluções." },
-      { property: "og:title", content: "Dashboard — ZeloCare" },
-      { property: "og:description", content: "Visão geral da clínica de Home Care." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HomePage,
 });
 
-const cards = [
-  { label: "Pacientes Ativos", valor: 32, icon: BedDouble },
-  { label: "Técnicos", valor: 18, icon: Stethoscope },
-  { label: "Evoluções Hoje", valor: 24, icon: ClipboardList },
-];
-
-const atalhos = [
-  { label: "Novo Paciente", to: "/pacientes/novo" },
-  { label: "Novo Técnico", to: "/tecnicos" },
-  { label: "Nova Evolução", to: "/evolucoes" },
-] as const;
-
-const evolucoes = [
-  { paciente: "João Pereira", tecnico: "Carla Nogueira", data: "22/09/2026", turno: "Manhã", status: "Concluída" },
-  { paciente: "Maria Silva", tecnico: "Rafael Souza", data: "22/09/2026", turno: "Tarde", status: "Aberta" },
-  { paciente: "Antônio Costa", tecnico: "Juliana Freitas", data: "22/09/2026", turno: "Manhã", status: "Concluída" },
-  { paciente: "Francisca Lima", tecnico: "Paulo Mendes", data: "21/09/2026", turno: "Noite", status: "Aberta" },
-  { paciente: "José Almeida", tecnico: "Carla Nogueira", data: "21/09/2026", turno: "Tarde", status: "Concluída" },
-];
-
 function StatusBadge({ status }: { status: string }) {
-  const styles = status === "Concluída"
+  const styles = status === "Concluída" || status === "Ativo"
     ? "bg-accent text-accent-foreground"
     : "bg-muted text-muted-foreground";
   return <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${styles}`}>{status}</span>;
 }
 
 function HomePage() {
+  const [counts, setCounts] = useState({ pacientes: 0, tecnicos: 0, evolucoesHoje: 0 });
+  const [ultimasEvolucoes, setUltimasEvolucoes] = useState<any[]>([]);
+
+  useEffect(() => {
+    const p = listarPacientes();
+    const t = listarTecnicos();
+    const e = listarEvolucoes();
+    
+    const hoje = new Date().toLocaleDateString("pt-BR");
+    const eHoje = e.filter(ev => ev.data === hoje).length;
+
+    setCounts({
+      pacientes: p.length,
+      tecnicos: t.length,
+      evolucoesHoje: eHoje
+    });
+
+    setUltimasEvolucoes(e.slice(0, 5));
+  }, []);
+
+  const cards = [
+    { label: "Pacientes Ativos", valor: counts.pacientes, icon: BedDouble },
+    { label: "Técnicos", valor: counts.tecnicos, icon: Stethoscope },
+    { label: "Evoluções Hoje", valor: counts.evolucoesHoje, icon: ClipboardList },
+  ];
+
+  const atalhos = [
+    { label: "Novo Paciente", to: "/pacientes/novo" as const },
+    { label: "Novo Técnico", to: "/tecnicos" as const },
+    { label: "Nova Evolução", to: "/evolucoes/nova" as const },
+  ];
+
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ label, valor, icon: Icon }) => (
           <div key={label} className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary">
@@ -73,31 +85,40 @@ function HomePage() {
       </div>
 
       <div className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h3 className="text-base font-semibold text-foreground">Últimas Evoluções</h3>
+          <Link to="/evolucoes" className="text-xs font-medium text-primary hover:underline">Ver todas</Link>
         </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-muted-foreground">
-              <th className="px-6 py-3 font-medium">Paciente</th>
-              <th className="px-6 py-3 font-medium">Técnico Responsável</th>
-              <th className="px-6 py-3 font-medium">Data</th>
-              <th className="px-6 py-3 font-medium">Turno</th>
-              <th className="px-6 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {evolucoes.map((e, i) => (
-              <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/50">
-                <td className="px-6 py-3 font-medium text-foreground">{e.paciente}</td>
-                <td className="px-6 py-3 text-muted-foreground">{e.tecnico}</td>
-                <td className="px-6 py-3 text-muted-foreground">{e.data}</td>
-                <td className="px-6 py-3 text-muted-foreground">{e.turno}</td>
-                <td className="px-6 py-3"><StatusBadge status={e.status} /></td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="px-6 py-3 font-medium">Paciente</th>
+                <th className="px-6 py-3 font-medium">Técnico Responsável</th>
+                <th className="px-6 py-3 font-medium">Data</th>
+                <th className="px-6 py-3 font-medium">Turno</th>
+                <th className="px-6 py-3 font-medium">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {ultimasEvolucoes.length > 0 ? (
+                ultimasEvolucoes.map((e) => (
+                  <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                    <td className="px-6 py-3 font-medium text-foreground">{e.pacienteNome}</td>
+                    <td className="px-6 py-3 text-muted-foreground">{e.tecnicoNome}</td>
+                    <td className="px-6 py-3 text-muted-foreground">{e.data}</td>
+                    <td className="px-6 py-3 text-muted-foreground">{e.turno}</td>
+                    <td className="px-6 py-3"><StatusBadge status={e.status} /></td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Nenhuma evolução registrada ainda.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
