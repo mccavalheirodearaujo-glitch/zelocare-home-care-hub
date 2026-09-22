@@ -143,8 +143,9 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
     if (pacienteId) {
       atualizarPaciente({ ...form, id: pacienteId });
-      definirMensagemPacientes("Paciente atualizado com sucesso");
-      navigate({ to: "/pacientes" });
+      void navigate({ to: "/pacientes" }).then(() => {
+        definirMensagemPacientes("Paciente atualizado com sucesso");
+      });
       return;
     }
 
