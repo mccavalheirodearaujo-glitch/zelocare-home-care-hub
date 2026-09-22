@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
+import { listarPacientes, pacientesFicticios, type Paciente } from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/pacientes/")({
   head: () => ({
@@ -15,16 +17,13 @@ export const Route = createFileRoute("/_dashboard/pacientes/")({
   component: PacientesPage,
 });
 
-const pacientes = [
-  { nome: "João Pereira", cpf: "123.456.789-00", nascimento: "12/03/1948", cidade: "Fortaleza", tipo: "Processo Judicial", status: "Ativo" },
-  { nome: "Maria Silva", cpf: "987.654.321-00", nascimento: "05/07/1955", cidade: "Caucaia", tipo: "Particular", status: "Ativo" },
-  { nome: "Antônio Costa", cpf: "456.789.123-00", nascimento: "23/11/1940", cidade: "Fortaleza", tipo: "Particular", status: "Ativo" },
-  { nome: "Francisca Lima", cpf: "321.654.987-00", nascimento: "30/01/1962", cidade: "Maracanaú", tipo: "Processo Judicial", status: "Ativo" },
-  { nome: "José Almeida", cpf: "654.321.987-00", nascimento: "18/09/1950", cidade: "Fortaleza", tipo: "Particular", status: "Inativo" },
-  { nome: "Rita Souza", cpf: "789.123.456-00", nascimento: "02/05/1945", cidade: "Eusébio", tipo: "Processo Judicial", status: "Ativo" },
-];
-
 function PacientesPage() {
+  const [pacientes, setPacientes] = useState<Paciente[]>(pacientesFicticios);
+
+  useEffect(() => {
+    setPacientes(listarPacientes());
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -55,12 +54,12 @@ function PacientesPage() {
           </thead>
           <tbody>
             {pacientes.map((p) => (
-              <tr key={p.cpf} className="border-b border-border last:border-0 hover:bg-muted/50">
+              <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="px-6 py-3 font-medium text-foreground">{p.nome}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.cpf}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.nascimento}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.cidade}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.tipo}</td>
+                <td className="px-6 py-3 text-muted-foreground">{p.tipoAtendimento}</td>
                 <td className="px-6 py-3">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${
