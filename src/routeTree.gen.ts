@@ -18,6 +18,7 @@ import { Route as DashboardPacientesRouteImport } from './routes/_dashboard/paci
 import { Route as DashboardTecnicosRouteImport } from './routes/_dashboard/tecnicos'
 import { Route as DashboardUsuariosRouteImport } from './routes/_dashboard/usuarios'
 import { Route as DashboardVinculosRouteImport } from './routes/_dashboard/vinculos'
+import { Route as DashboardPacientesIndexRouteImport } from './routes/_dashboard/pacientes.index'
 import { Route as DashboardPacientesNovoRouteImport } from './routes/_dashboard/pacientes.novo'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +65,11 @@ const DashboardVinculosRoute = DashboardVinculosRouteImport.update({
   path: '/vinculos',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardPacientesIndexRoute = DashboardPacientesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardPacientesRoute,
+} as any)
 const DashboardPacientesNovoRoute = DashboardPacientesNovoRouteImport.update({
   id: '/novo',
   path: '/novo',
@@ -80,17 +86,18 @@ export interface FileRoutesByFullPath {
   '/usuarios': typeof DashboardUsuariosRoute
   '/vinculos': typeof DashboardVinculosRoute
   '/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/pacientes/': typeof DashboardPacientesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/evolucoes': typeof DashboardEvolucoesRoute
   '/home': typeof DashboardHomeRoute
-  '/pacientes': typeof DashboardPacientesRouteWithChildren
   '/tecnicos': typeof DashboardTecnicosRoute
   '/usuarios': typeof DashboardUsuariosRoute
   '/vinculos': typeof DashboardVinculosRoute
   '/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/pacientes': typeof DashboardPacientesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +111,7 @@ export interface FileRoutesById {
   '/_dashboard/usuarios': typeof DashboardUsuariosRoute
   '/_dashboard/vinculos': typeof DashboardVinculosRoute
   '/_dashboard/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/_dashboard/pacientes/': typeof DashboardPacientesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,17 +125,18 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/vinculos'
     | '/pacientes/novo'
+    | '/pacientes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/evolucoes'
     | '/home'
-    | '/pacientes'
     | '/tecnicos'
     | '/usuarios'
     | '/vinculos'
     | '/pacientes/novo'
+    | '/pacientes'
   id:
     | '__root__'
     | '/'
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/_dashboard/usuarios'
     | '/_dashboard/vinculos'
     | '/_dashboard/pacientes/novo'
+    | '/_dashboard/pacientes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -213,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardVinculosRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/_dashboard/pacientes/': {
+      id: '/_dashboard/pacientes/'
+      path: '/'
+      fullPath: '/pacientes/'
+      preLoaderRoute: typeof DashboardPacientesIndexRouteImport
+      parentRoute: typeof DashboardPacientesRoute
+    }
     '/_dashboard/pacientes/novo': {
       id: '/_dashboard/pacientes/novo'
       path: '/novo'
@@ -225,10 +242,12 @@ declare module '@tanstack/react-router' {
 
 interface DashboardPacientesRouteChildren {
   DashboardPacientesNovoRoute: typeof DashboardPacientesNovoRoute
+  DashboardPacientesIndexRoute: typeof DashboardPacientesIndexRoute
 }
 
 const DashboardPacientesRouteChildren: DashboardPacientesRouteChildren = {
   DashboardPacientesNovoRoute: DashboardPacientesNovoRoute,
+  DashboardPacientesIndexRoute: DashboardPacientesIndexRoute,
 }
 
 const DashboardPacientesRouteWithChildren =
