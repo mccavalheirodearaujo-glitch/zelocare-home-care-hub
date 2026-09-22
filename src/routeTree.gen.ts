@@ -20,7 +20,10 @@ import { Route as DashboardUsuariosRouteImport } from './routes/_dashboard/usuar
 import { Route as DashboardVinculosRouteImport } from './routes/_dashboard/vinculos'
 import { Route as DashboardPacientesIndexRouteImport } from './routes/_dashboard/pacientes.index'
 import { Route as DashboardPacientesNovoRouteImport } from './routes/_dashboard/pacientes.novo'
+import { Route as DashboardTecnicosIndexRouteImport } from './routes/_dashboard/tecnicos.index'
+import { Route as DashboardTecnicosNovoRouteImport } from './routes/_dashboard/tecnicos.novo'
 import { Route as DashboardPacientesPacienteIdEditarRouteImport } from './routes/_dashboard/pacientes.$pacienteId.editar'
+import { Route as DashboardTecnicosTecnicoIdEditarRouteImport } from './routes/_dashboard/tecnicos.$tecnicoId.editar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,11 +79,27 @@ const DashboardPacientesNovoRoute = DashboardPacientesNovoRouteImport.update({
   path: '/novo',
   getParentRoute: () => DashboardPacientesRoute,
 } as any)
+const DashboardTecnicosIndexRoute = DashboardTecnicosIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardTecnicosRoute,
+} as any)
+const DashboardTecnicosNovoRoute = DashboardTecnicosNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => DashboardTecnicosRoute,
+} as any)
 const DashboardPacientesPacienteIdEditarRoute =
   DashboardPacientesPacienteIdEditarRouteImport.update({
     id: '/$pacienteId/editar',
     path: '/$pacienteId/editar',
     getParentRoute: () => DashboardPacientesRoute,
+  } as any)
+const DashboardTecnicosTecnicoIdEditarRoute =
+  DashboardTecnicosTecnicoIdEditarRouteImport.update({
+    id: '/$tecnicoId/editar',
+    path: '/$tecnicoId/editar',
+    getParentRoute: () => DashboardTecnicosRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -89,24 +108,29 @@ export interface FileRoutesByFullPath {
   '/evolucoes': typeof DashboardEvolucoesRoute
   '/home': typeof DashboardHomeRoute
   '/pacientes': typeof DashboardPacientesRouteWithChildren
-  '/tecnicos': typeof DashboardTecnicosRoute
+  '/tecnicos': typeof DashboardTecnicosRouteWithChildren
   '/usuarios': typeof DashboardUsuariosRoute
   '/vinculos': typeof DashboardVinculosRoute
   '/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/tecnicos/novo': typeof DashboardTecnicosNovoRoute
   '/pacientes/': typeof DashboardPacientesIndexRoute
+  '/tecnicos/': typeof DashboardTecnicosIndexRoute
   '/pacientes/$pacienteId/editar': typeof DashboardPacientesPacienteIdEditarRoute
+  '/tecnicos/$tecnicoId/editar': typeof DashboardTecnicosTecnicoIdEditarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/evolucoes': typeof DashboardEvolucoesRoute
   '/home': typeof DashboardHomeRoute
-  '/tecnicos': typeof DashboardTecnicosRoute
   '/usuarios': typeof DashboardUsuariosRoute
   '/vinculos': typeof DashboardVinculosRoute
   '/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/tecnicos/novo': typeof DashboardTecnicosNovoRoute
   '/pacientes': typeof DashboardPacientesIndexRoute
+  '/tecnicos': typeof DashboardTecnicosIndexRoute
   '/pacientes/$pacienteId/editar': typeof DashboardPacientesPacienteIdEditarRoute
+  '/tecnicos/$tecnicoId/editar': typeof DashboardTecnicosTecnicoIdEditarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,12 +140,15 @@ export interface FileRoutesById {
   '/_dashboard/evolucoes': typeof DashboardEvolucoesRoute
   '/_dashboard/home': typeof DashboardHomeRoute
   '/_dashboard/pacientes': typeof DashboardPacientesRouteWithChildren
-  '/_dashboard/tecnicos': typeof DashboardTecnicosRoute
+  '/_dashboard/tecnicos': typeof DashboardTecnicosRouteWithChildren
   '/_dashboard/usuarios': typeof DashboardUsuariosRoute
   '/_dashboard/vinculos': typeof DashboardVinculosRoute
   '/_dashboard/pacientes/novo': typeof DashboardPacientesNovoRoute
+  '/_dashboard/tecnicos/novo': typeof DashboardTecnicosNovoRoute
   '/_dashboard/pacientes/': typeof DashboardPacientesIndexRoute
+  '/_dashboard/tecnicos/': typeof DashboardTecnicosIndexRoute
   '/_dashboard/pacientes/$pacienteId/editar': typeof DashboardPacientesPacienteIdEditarRoute
+  '/_dashboard/tecnicos/$tecnicoId/editar': typeof DashboardTecnicosTecnicoIdEditarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -135,20 +162,25 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/vinculos'
     | '/pacientes/novo'
+    | '/tecnicos/novo'
     | '/pacientes/'
+    | '/tecnicos/'
     | '/pacientes/$pacienteId/editar'
+    | '/tecnicos/$tecnicoId/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/evolucoes'
     | '/home'
-    | '/tecnicos'
     | '/usuarios'
     | '/vinculos'
     | '/pacientes/novo'
+    | '/tecnicos/novo'
     | '/pacientes'
+    | '/tecnicos'
     | '/pacientes/$pacienteId/editar'
+    | '/tecnicos/$tecnicoId/editar'
   id:
     | '__root__'
     | '/'
@@ -161,8 +193,11 @@ export interface FileRouteTypes {
     | '/_dashboard/usuarios'
     | '/_dashboard/vinculos'
     | '/_dashboard/pacientes/novo'
+    | '/_dashboard/tecnicos/novo'
     | '/_dashboard/pacientes/'
+    | '/_dashboard/tecnicos/'
     | '/_dashboard/pacientes/$pacienteId/editar'
+    | '/_dashboard/tecnicos/$tecnicoId/editar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -250,12 +285,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPacientesNovoRouteImport
       parentRoute: typeof DashboardPacientesRoute
     }
+    '/_dashboard/tecnicos/': {
+      id: '/_dashboard/tecnicos/'
+      path: '/'
+      fullPath: '/tecnicos/'
+      preLoaderRoute: typeof DashboardTecnicosIndexRouteImport
+      parentRoute: typeof DashboardTecnicosRoute
+    }
+    '/_dashboard/tecnicos/novo': {
+      id: '/_dashboard/tecnicos/novo'
+      path: '/novo'
+      fullPath: '/tecnicos/novo'
+      preLoaderRoute: typeof DashboardTecnicosNovoRouteImport
+      parentRoute: typeof DashboardTecnicosRoute
+    }
     '/_dashboard/pacientes/$pacienteId/editar': {
       id: '/_dashboard/pacientes/$pacienteId/editar'
       path: '/$pacienteId/editar'
       fullPath: '/pacientes/$pacienteId/editar'
       preLoaderRoute: typeof DashboardPacientesPacienteIdEditarRouteImport
       parentRoute: typeof DashboardPacientesRoute
+    }
+    '/_dashboard/tecnicos/$tecnicoId/editar': {
+      id: '/_dashboard/tecnicos/$tecnicoId/editar'
+      path: '/$tecnicoId/editar'
+      fullPath: '/tecnicos/$tecnicoId/editar'
+      preLoaderRoute: typeof DashboardTecnicosTecnicoIdEditarRouteImport
+      parentRoute: typeof DashboardTecnicosRoute
     }
   }
 }
@@ -276,11 +332,26 @@ const DashboardPacientesRouteChildren: DashboardPacientesRouteChildren = {
 const DashboardPacientesRouteWithChildren =
   DashboardPacientesRoute._addFileChildren(DashboardPacientesRouteChildren)
 
+interface DashboardTecnicosRouteChildren {
+  DashboardTecnicosNovoRoute: typeof DashboardTecnicosNovoRoute
+  DashboardTecnicosIndexRoute: typeof DashboardTecnicosIndexRoute
+  DashboardTecnicosTecnicoIdEditarRoute: typeof DashboardTecnicosTecnicoIdEditarRoute
+}
+
+const DashboardTecnicosRouteChildren: DashboardTecnicosRouteChildren = {
+  DashboardTecnicosNovoRoute: DashboardTecnicosNovoRoute,
+  DashboardTecnicosIndexRoute: DashboardTecnicosIndexRoute,
+  DashboardTecnicosTecnicoIdEditarRoute: DashboardTecnicosTecnicoIdEditarRoute,
+}
+
+const DashboardTecnicosRouteWithChildren =
+  DashboardTecnicosRoute._addFileChildren(DashboardTecnicosRouteChildren)
+
 interface DashboardRouteRouteChildren {
   DashboardEvolucoesRoute: typeof DashboardEvolucoesRoute
   DashboardHomeRoute: typeof DashboardHomeRoute
   DashboardPacientesRoute: typeof DashboardPacientesRouteWithChildren
-  DashboardTecnicosRoute: typeof DashboardTecnicosRoute
+  DashboardTecnicosRoute: typeof DashboardTecnicosRouteWithChildren
   DashboardUsuariosRoute: typeof DashboardUsuariosRoute
   DashboardVinculosRoute: typeof DashboardVinculosRoute
 }
@@ -289,7 +360,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardEvolucoesRoute: DashboardEvolucoesRoute,
   DashboardHomeRoute: DashboardHomeRoute,
   DashboardPacientesRoute: DashboardPacientesRouteWithChildren,
-  DashboardTecnicosRoute: DashboardTecnicosRoute,
+  DashboardTecnicosRoute: DashboardTecnicosRouteWithChildren,
   DashboardUsuariosRoute: DashboardUsuariosRoute,
   DashboardVinculosRoute: DashboardVinculosRoute,
 }

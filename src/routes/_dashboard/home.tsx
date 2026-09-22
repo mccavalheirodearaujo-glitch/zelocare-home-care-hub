@@ -23,7 +23,7 @@ const cards = [
 
 const atalhos = [
   { label: "Novo Paciente", to: "/pacientes/novo" },
-  { label: "Novo Técnico", to: "/tecnicos" },
+  { label: "Novo Técnico", to: "/tecnicos/novo" },
   { label: "Nova Evolução", to: "/evolucoes" },
 ] as const;
 
