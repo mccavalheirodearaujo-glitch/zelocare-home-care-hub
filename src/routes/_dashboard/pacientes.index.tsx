@@ -54,7 +54,7 @@ function PacientesPage() {
           </thead>
           <tbody>
             {pacientes.map((p) => (
-              <tr key={p.cpf} className="border-b border-border last:border-0 hover:bg-muted/50">
+              <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="px-6 py-3 font-medium text-foreground">{p.nome}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.cpf}</td>
                 <td className="px-6 py-3 text-muted-foreground">{p.nascimento}</td>
