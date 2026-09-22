@@ -81,7 +81,9 @@ export function atualizarPaciente(paciente: Paciente): void {
 }
 
 export function definirMensagemPacientes(mensagem: string): void {
-  if (typeof window !== "undefined") window.sessionStorage.setItem(CHAVE_MENSAGEM, mensagem);
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(CHAVE_MENSAGEM, mensagem);
+  window.dispatchEvent(new CustomEvent("zelocare:pacientes-mensagem", { detail: mensagem }));
 }
 
 export function consumirMensagemPacientes(): string {

@@ -31,6 +31,12 @@ function PacientesPage() {
   useEffect(() => {
     setPacientes(listarPacientes());
     setMensagem(consumirMensagemPacientes());
+    const receberMensagem = (evento: Event) => {
+      const mensagemEvento = (evento as CustomEvent<string>).detail;
+      setMensagem(mensagemEvento);
+    };
+    window.addEventListener("zelocare:pacientes-mensagem", receberMensagem);
+    return () => window.removeEventListener("zelocare:pacientes-mensagem", receberMensagem);
   }, []);
 
   const confirmarExclusao = () => {
