@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
+import { listarPacientes, pacientesFicticios, type Paciente } from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/pacientes/")({
   head: () => ({
