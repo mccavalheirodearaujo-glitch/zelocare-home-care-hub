@@ -47,6 +47,7 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
 function NovoPacientePage() {
   const navigate = useNavigate();
   const [form, setForm] = useState(vazio);
+  const [sucesso, setSucesso] = useState(false);
 
   const set = (campo: keyof typeof vazio) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [campo]: e.target.value }));
@@ -61,7 +62,8 @@ function NovoPacientePage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          navigate({ to: "/pacientes" });
+          setSucesso(true);
+          setTimeout(() => navigate({ to: "/pacientes" }), 1500);
         }}
         className="space-y-6"
       >
@@ -116,8 +118,9 @@ function NovoPacientePage() {
             <Campo label="Status do Paciente">
               <select className={inputClass} value={form.status} onChange={set("status")}>
                 <option>Ativo</option>
-                <option>Inativo</option>
-                <option>Em avaliação</option>
+                <option>Alta</option>
+                <option>Óbito</option>
+                <option>Atendimento Suspenso</option>
               </select>
             </Campo>
             <Campo label="Responsável/Familiar">
