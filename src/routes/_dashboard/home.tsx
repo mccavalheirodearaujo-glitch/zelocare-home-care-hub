@@ -46,7 +46,7 @@ function HomePage() {
   const cards = [
     { label: "Pacientes Ativos", valor: counts.pacientes, icon: BedDouble },
     { label: "Técnicos", valor: counts.tecnicos, icon: Stethoscope },
-    { label: "Evoluções Hoje", valor: counts.evolucoesHoje, icon: ClipboardList },
+    { label: "Total de Evoluções", valor: counts.totalEvolucoes, icon: ClipboardList },
   ];
 
   const atalhos = [
