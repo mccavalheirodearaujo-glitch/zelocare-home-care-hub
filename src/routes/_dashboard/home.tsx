@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BedDouble, Stethoscope, ClipboardList, Plus } from "lucide-react";
+import { BedDouble, Stethoscope, ClipboardList, Plus, Hospital } from "lucide-react";
 import { listarPacientes } from "@/lib/pacientes";
 import { listarTecnicos } from "@/lib/tecnicos";
 import { listarEvolucoes } from "@/lib/evolucoes";
@@ -10,6 +10,10 @@ export const Route = createFileRoute("/_dashboard/home")({
     meta: [
       { title: "Dashboard — ZeloCare" },
       { name: "description", content: "Visão geral da clínica de Home Care: pacientes, técnicos e evoluções." },
+      { property: "og:title", content: "Dashboard — ZeloCare" },
+      { property: "og:description", content: "Indicadores atualizados da operação da ZeloCare." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HomePage,
@@ -23,41 +27,40 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function HomePage() {
-  const [counts, setCounts] = useState({ pacientes: 0, tecnicos: 0, evolucoesHoje: 0 });
-  const [ultimasEvolucoes, setUltimasEvolucoes] = useState<any[]>([]);
+  const [counts, setCounts] = useState({ ativos: 0, internados: 0, tecnicos: 0, totalEvolucoes: 0 });
+  const [ultimasEvolucoes, setUltimasEvolucoes] = useState<ReturnType<typeof listarEvolucoes>>([]);
 
   useEffect(() => {
     const p = listarPacientes();
     const t = listarTecnicos();
     const e = listarEvolucoes();
     
-    const hoje = new Date().toLocaleDateString("pt-BR");
-    const eHoje = e.filter(ev => ev.data === hoje).length;
-
     setCounts({
-      pacientes: p.length,
+      ativos: p.filter((paciente) => paciente.status === "Ativo").length,
+      internados: p.filter((paciente) => paciente.status === "Internado").length,
       tecnicos: t.length,
-      evolucoesHoje: eHoje
+      totalEvolucoes: e.length,
     });
 
     setUltimasEvolucoes(e.slice(0, 5));
   }, []);
 
   const cards = [
-    { label: "Pacientes Ativos", valor: counts.pacientes, icon: BedDouble },
+    { label: "Pacientes Ativos", valor: counts.ativos, icon: BedDouble },
+    { label: "Pacientes Internados", valor: counts.internados, icon: Hospital },
     { label: "Técnicos", valor: counts.tecnicos, icon: Stethoscope },
     { label: "Total de Evoluções", valor: counts.totalEvolucoes, icon: ClipboardList },
   ];
 
   const atalhos = [
     { label: "Novo Paciente", to: "/pacientes/novo" as const },
-    { label: "Novo Técnico", to: "/tecnicos" as const },
+    { label: "Novo Técnico", to: "/tecnicos/novo" as const },
     { label: "Nova Evolução", to: "/evolucoes/nova" as const },
   ];
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, valor, icon: Icon }) => (
           <div key={label} className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary">
@@ -104,8 +107,8 @@ function HomePage() {
               {ultimasEvolucoes.length > 0 ? (
                 ultimasEvolucoes.map((e) => (
                   <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                    <td className="px-6 py-3 font-medium text-foreground">{e.pacienteNome}</td>
-                    <td className="px-6 py-3 text-muted-foreground">{e.tecnicoNome}</td>
+                     <td className="px-6 py-3 font-medium text-foreground">{e.paciente}</td>
+                     <td className="px-6 py-3 text-muted-foreground">{e.tecnico}</td>
                     <td className="px-6 py-3 text-muted-foreground">{e.data}</td>
                     <td className="px-6 py-3 text-muted-foreground">{e.turno}</td>
                     <td className="px-6 py-3"><StatusBadge status={e.status} /></td>

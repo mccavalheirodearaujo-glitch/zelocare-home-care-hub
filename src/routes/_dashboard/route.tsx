@@ -58,7 +58,7 @@ function DashboardLayout() {
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-border bg-card px-8 py-4">
           <h2 className="text-lg font-semibold text-foreground">Olá, Maria Araújo!</h2>
           <div className="flex items-center gap-3">
@@ -72,7 +72,7 @@ function DashboardLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-8">
+        <main className="min-w-0 flex-1 p-8">
           <Outlet />
         </main>
       </div>
