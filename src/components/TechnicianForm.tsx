@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { cpfValido, dataNascimentoValida, telefoneValido } from "@/lib/pacientes";
+import { cpfValido, dataNascimentoValida, mascaraCPF, mascaraData, mascaraTelefone, telefoneValido } from "@/lib/pacientes";
 import {
   atualizarTecnico,
   buscarTecnico,
   definirMensagemTecnicos,
-  mascaraCPF,
-  mascaraData,
-  mascaraTelefone,
   salvarTecnico,
   type Tecnico,
 } from "@/lib/tecnicos";

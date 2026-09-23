@@ -5,6 +5,11 @@ export const Route = createFileRoute("/_dashboard/evolucoes/nova")({
   head: () => ({
     meta: [
       { title: "Nova Evolução — ZeloCare" },
+      { name: "description", content: "Registro de uma nova evolução clínica." },
+      { property: "og:title", content: "Nova Evolução — ZeloCare" },
+      { property: "og:description", content: "Registro de uma nova evolução clínica." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: () => <EvolutionForm />,

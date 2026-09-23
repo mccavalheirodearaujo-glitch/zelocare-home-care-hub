@@ -70,28 +70,28 @@ function PacientesPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-        <table className="w-full text-sm">
+      <div className="rounded-xl border border-border bg-card shadow-sm">
+        <table className="w-full table-fixed text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
-              <th className="px-6 py-3 font-medium">Nome</th>
-              <th className="px-6 py-3 font-medium whitespace-nowrap">CPF</th>
-              <th className="px-6 py-3 font-medium">Nascimento</th>
-              <th className="px-6 py-3 font-medium">Cidade</th>
-              <th className="px-6 py-3 font-medium">Tipo de Atendimento</th>
-              <th className="px-6 py-3 font-medium">Status</th>
-              <th className="px-6 py-3 font-medium">Ações</th>
+              <th className="w-[19%] px-3 py-3 font-medium">Nome</th>
+              <th className="w-[17%] whitespace-nowrap px-3 py-3 font-medium">CPF</th>
+              <th className="w-[14%] px-3 py-3 font-medium">Nascimento</th>
+              <th className="w-[15%] px-3 py-3 font-medium">Cidade</th>
+              <th className="w-[17%] px-3 py-3 font-medium">Tipo</th>
+              <th className="w-[10%] px-3 py-3 font-medium">Status</th>
+              <th className="w-[8%] px-3 py-3 font-medium">Ações</th>
             </tr>
           </thead>
           <tbody>
             {pacientes.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                <td className="px-6 py-3 font-medium text-foreground">{p.nome}</td>
-                <td className="px-6 py-3 text-muted-foreground whitespace-nowrap">{p.cpf}</td>
-                <td className="px-6 py-3 text-muted-foreground whitespace-nowrap">{p.nascimento}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.cidade}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.tipoAtendimento}</td>
-                <td className="px-6 py-3">
+                <td className="px-3 py-3 font-medium text-foreground">{p.nome}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{p.cpf}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{p.nascimento}</td>
+                <td className="break-words px-3 py-3 text-muted-foreground">{p.cidade}</td>
+                <td className="break-words px-3 py-3 text-muted-foreground">{p.tipoAtendimento}</td>
+                <td className="px-3 py-3">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
                       p.status === "Ativo"
@@ -102,7 +102,7 @@ function PacientesPage() {
                     {p.status}
                   </span>
                 </td>
-                <td className="px-6 py-3">
+                <td className="px-3 py-3">
                   <div className="flex items-center gap-1">
                     <Link
                       to="/pacientes/$pacienteId/editar"
