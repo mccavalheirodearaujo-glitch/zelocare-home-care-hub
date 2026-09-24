@@ -6,4 +6,4 @@
 - [x] Add evolution create, list, view, and edit with localStorage
 - [x] Fix the technician parent route so list, create, and edit pages render correctly
 - [x] Keep patient actions visible by tightening only the table layout
-- [ ] Verify technician CRUD persistence and patient table width in the browser
+- [x] Verify technician CRUD persistence and patient table width in the browser
