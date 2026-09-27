@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { cpfValido, dataNascimentoValida, mascaraCPF, mascaraData, mascaraTelefone, telefoneValido } from "@/lib/pacientes";
+import { dataNascimentoValida, mascaraData } from "@/lib/pacientes";
 import {
   atualizarTecnico,
   buscarTecnico,
@@ -9,7 +9,7 @@ import {
   type Tecnico,
 } from "@/lib/tecnicos";
 
-const vazio: Omit<Tecnico, "id"> = { nome: "", cpf: "", nascimento: "", coren: "", telefone: "", email: "", status: "Ativo" };
+const vazio: Omit<Tecnico, "id"> = { nome: "", nascimento: "", usuario: "", senha: "" };
 type Erros = Partial<Record<keyof typeof vazio, string>>;
 const inputClass = "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
@@ -36,11 +36,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     evento.preventDefault();
     const novos: Erros = {};
     if (!form.nome.trim()) novos.nome = "Informe o nome completo.";
-    if (!form.cpf.trim()) novos.cpf = "Informe o CPF.";
-    else if (!cpfValido(form.cpf)) novos.cpf = "CPF deve conter 11 dígitos.";
-    if (form.nascimento && !dataNascimentoValida(form.nascimento)) novos.nascimento = "Data inválida. Use DD/MM/AAAA.";
-    if (!form.coren.trim()) novos.coren = "Informe o COREN.";
-    if (form.telefone && !telefoneValido(form.telefone)) novos.telefone = "Informe um telefone válido.";
+    if (!form.nascimento.trim()) novos.nascimento = "Informe a data de nascimento.";
+    else if (!dataNascimentoValida(form.nascimento)) novos.nascimento = "Data inválida. Use DD/MM/AAAA.";
+    if (!form.usuario.trim()) novos.usuario = "Informe o usuário.";
+    if (!form.senha.trim()) novos.senha = "Informe a senha.";
     if (Object.keys(novos).length) return setErros(novos);
 
     if (tecnicoId) atualizarTecnico({ ...form, id: tecnicoId });
@@ -59,16 +58,13 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div><h2 className="text-xl font-bold text-foreground">{tecnicoId ? "Editar Técnico" : "Cadastro de Técnico"}</h2><p className="text-sm text-muted-foreground">Preencha os dados profissionais e de contato.</p></div>
+      <h2 className="text-xl font-bold text-foreground">{tecnicoId ? "Editar Técnico" : "Cadastro de Técnico"}</h2>
       <form onSubmit={enviar} className="space-y-6" noValidate>
         <section className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-6 shadow-sm md:grid-cols-2">
-          <div className="md:col-span-2">{campo("nome", "Nome completo", <input className={inputClass} value={form.nome} onChange={(e) => atualizar("nome", e.target.value)} />)}</div>
-          {campo("cpf", "CPF", <input className={inputClass} inputMode="numeric" placeholder="000.000.000-00" value={form.cpf} onChange={(e) => atualizar("cpf", mascaraCPF(e.target.value))} />)}
+          {campo("nome", "Nome completo", <input className={inputClass} value={form.nome} onChange={(e) => atualizar("nome", e.target.value)} />)}
           {campo("nascimento", "Data de nascimento", <input className={inputClass} inputMode="numeric" placeholder="DD/MM/AAAA" value={form.nascimento} onChange={(e) => atualizar("nascimento", mascaraData(e.target.value))} />)}
-          {campo("coren", "COREN", <input className={inputClass} value={form.coren} onChange={(e) => atualizar("coren", e.target.value)} />)}
-          {campo("telefone", "Telefone", <input className={inputClass} inputMode="numeric" placeholder="(00) 00000-0000" value={form.telefone} onChange={(e) => atualizar("telefone", mascaraTelefone(e.target.value))} />)}
-          {campo("email", "E-mail", <input className={inputClass} type="email" value={form.email} onChange={(e) => atualizar("email", e.target.value)} />)}
-          {campo("status", "Status", <select className={inputClass} value={form.status} onChange={(e) => atualizar("status", e.target.value)}><option>Ativo</option><option>Inativo</option></select>)}
+          {campo("usuario", "Usuário", <input className={inputClass} autoComplete="username" value={form.usuario} onChange={(e) => atualizar("usuario", e.target.value)} />)}
+          {campo("senha", "Senha", <input className={inputClass} type="password" autoComplete="new-password" value={form.senha} onChange={(e) => atualizar("senha", e.target.value)} />)}
         </section>
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => navigate({ to: "/tecnicos" })} className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>

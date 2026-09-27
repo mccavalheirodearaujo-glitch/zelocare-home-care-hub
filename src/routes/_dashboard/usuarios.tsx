@@ -26,7 +26,6 @@ function UsuariosPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-foreground">Usuários</h2>
-        <p className="text-sm text-muted-foreground">Usuários com acesso ao sistema.</p>
       </div>
       <div className="rounded-xl border border-border bg-card shadow-sm">
         <table className="w-full text-sm">
