@@ -53,7 +53,6 @@ function PacientesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-foreground">Pacientes</h2>
-          <p className="text-sm text-muted-foreground">Gerencie os pacientes atendidos pela clínica.</p>
         </div>
         <Link
           to="/pacientes/novo"

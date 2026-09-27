@@ -9,6 +9,7 @@ export type Evolucao = {
   descricao: string;
   status: "Aberta" | "Concluída";
   criadaEm: number;
+  foto?: string;
 };
 
 const CHAVE = "zelocare:evolucoes";
@@ -35,6 +36,18 @@ export function listarEvolucoes(): Evolucao[] {
   const idsSalvos = new Set(salvas.map((evolucao) => evolucao.id));
   return [...salvas, ...evolucoesFicticias.filter((evolucao) => !idsSalvos.has(evolucao.id))]
     .sort((a, b) => b.criadaEm - a.criadaEm);
+}
+
+export function dataParaNumero(data: string): number | null {
+  const [dia, mes, ano] = data.split("/").map(Number);
+  if (!dia || !mes || !ano) return null;
+  return new Date(ano, mes - 1, dia).getTime();
+}
+
+export function listarEvolucoesDoPaciente(pacienteId: string): Evolucao[] {
+  return listarEvolucoes()
+    .filter((evolucao) => evolucao.pacienteId === pacienteId)
+    .sort((a, b) => (dataParaNumero(b.data) ?? b.criadaEm) - (dataParaNumero(a.data) ?? a.criadaEm));
 }
 
 export function buscarEvolucao(id: string): Evolucao | undefined {
