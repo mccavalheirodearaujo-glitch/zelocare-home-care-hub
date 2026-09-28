@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BedDouble, Stethoscope, ClipboardList, Plus, Hospital } from "lucide-react";
+import { BedDouble, Stethoscope, ClipboardList, Plus, Hospital, Cake } from "lucide-react";
 import { listarPacientes } from "@/lib/pacientes";
 import { listarTecnicos } from "@/lib/tecnicos";
 import { listarEvolucoes } from "@/lib/evolucoes";
@@ -29,6 +29,8 @@ function StatusBadge({ status }: { status: string }) {
 function HomePage() {
   const [counts, setCounts] = useState({ ativos: 0, internados: 0, tecnicos: 0, totalEvolucoes: 0 });
   const [ultimasEvolucoes, setUltimasEvolucoes] = useState<ReturnType<typeof listarEvolucoes>>([]);
+  const [aniversariantes, setAniversariantes] = useState<ReturnType<typeof listarTecnicos>>([]);
+  const [hoje, setHoje] = useState({ dia: 0, mes: 0 });
 
   useEffect(() => {
     const p = listarPacientes();
@@ -43,6 +45,9 @@ function HomePage() {
     });
 
     setUltimasEvolucoes(e.slice(0, 5));
+    const agora = new Date();
+    setHoje({ dia: agora.getDate(), mes: agora.getMonth() + 1 });
+    setAniversariantes(t.filter((tecnico) => Number(tecnico.nascimento.split("/")[1]) === agora.getMonth() + 1).sort((a, b) => Number(a.nascimento.split("/")[0]) - Number(b.nascimento.split("/")[0])));
   }, []);
 
   const cards = [
@@ -86,6 +91,17 @@ function HomePage() {
           </Link>
         ))}
       </div>
+
+      <section className="rounded-lg border border-border bg-card shadow-sm">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-3.5"><Cake className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold text-foreground">Aniversariantes</h3></div>
+        <div className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          {aniversariantes.length ? aniversariantes.map((tecnico) => {
+            const dia = Number(tecnico.nascimento.split("/")[0]);
+            const aniversarioHoje = dia === hoje.dia && hoje.mes === Number(tecnico.nascimento.split("/")[1]);
+            return <div key={tecnico.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-2 ${aniversarioHoje ? "border-primary/40 bg-accent" : "border-border"}`}><span className="truncate text-sm font-medium">{tecnico.nome}</span><span className="shrink-0 text-xs text-muted-foreground">Dia {String(dia).padStart(2, "0")}{aniversarioHoje ? " · Hoje" : ""}</span></div>;
+          }) : <p className="text-sm text-muted-foreground">Nenhum aniversário neste mês.</p>}
+        </div>
+      </section>
 
       <div className="rounded-xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">

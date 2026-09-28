@@ -1,12 +1,70 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Eye, Pencil, Plus } from "lucide-react";
-import { consumirMensagemEvolucoes, listarEvolucoes, type Evolucao } from "@/lib/evolucoes";
+import { useEffect, useMemo, useState } from "react";
+import { Eye, Pencil, Plus, Search, UserRound, X } from "lucide-react";
+import { consumirMensagemEvolucoes, dataParaNumero, listarEvolucoesDoPaciente, type Evolucao } from "@/lib/evolucoes";
+import { listarPacientes, mascaraData, dataNascimentoValida, type Paciente } from "@/lib/pacientes";
 export const Route = createFileRoute("/_dashboard/evolucoes/")({ head: () => ({ meta: [{ title: "Evoluções — ZeloCare" }, { name: "description", content: "Histórico de evoluções clínicas da ZeloCare." }, { property: "og:title", content: "Evoluções — ZeloCare" }, { property: "og:description", content: "Histórico de evoluções clínicas da ZeloCare." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: EvolucoesPage });
 function EvolucoesPage() {
-  const [evolucoes, setEvolucoes] = useState<Evolucao[]>([]); const [mensagem, setMensagem] = useState("");
-  useEffect(() => { setEvolucoes(listarEvolucoes()); setMensagem(consumirMensagemEvolucoes()); }, []);
-  return <div className="space-y-6"><div className="flex items-center justify-between"><div><h2 className="text-xl font-bold">Evoluções</h2><p className="text-sm text-muted-foreground">Histórico dos atendimentos registrados.</p></div><Link to="/evolucoes/nova" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"><Plus className="h-4 w-4" />Nova Evolução</Link></div>
-  {mensagem && <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">{mensagem}</div>}
-  <div className="rounded-xl border bg-card shadow-sm"><table className="w-full table-fixed text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="w-[22%] px-4 py-3">Paciente</th><th className="w-[14%] px-4 py-3">Data</th><th className="w-[12%] px-4 py-3">Turno</th><th className="w-[25%] px-4 py-3">Técnico Responsável</th><th className="w-[13%] px-4 py-3">Status</th><th className="w-[14%] px-4 py-3">Ações</th></tr></thead><tbody>{evolucoes.map((e) => <tr key={e.id} className="border-b last:border-0 hover:bg-muted/50"><td className="px-4 py-3 font-medium">{e.paciente}</td><td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{e.data}</td><td className="px-4 py-3 text-muted-foreground">{e.turno}</td><td className="px-4 py-3 text-muted-foreground">{e.tecnico}</td><td className="px-4 py-3"><span className={e.status === "Concluída" ? "rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground" : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"}>{e.status}</span></td><td className="px-4 py-3"><div className="flex gap-1"><Link to="/evolucoes/$evolucaoId" params={{ evolucaoId: e.id }} aria-label={`Visualizar evolução de ${e.paciente}`} title="Visualizar" className="p-2 text-muted-foreground hover:text-primary"><Eye className="h-4 w-4" /></Link><Link to="/evolucoes/$evolucaoId/editar" params={{ evolucaoId: e.id }} aria-label={`Editar evolução de ${e.paciente}`} title="Editar" className="p-2 text-muted-foreground hover:text-primary"><Pencil className="h-4 w-4" /></Link></div></td></tr>)}</tbody></table></div></div>;
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [pesquisa, setPesquisa] = useState("");
+  const [pacienteId, setPacienteId] = useState("");
+  const [evolucoes, setEvolucoes] = useState<Evolucao[]>([]);
+  const [mensagem, setMensagem] = useState("");
+  const [inicio, setInicio] = useState("");
+  const [fim, setFim] = useState("");
+  const [periodo, setPeriodo] = useState({ inicio: "", fim: "" });
+  const [erro, setErro] = useState("");
+
+  useEffect(() => { setPacientes(listarPacientes()); setMensagem(consumirMensagemEvolucoes()); }, []);
+
+  const pacientesFiltrados = useMemo(() => {
+    const termo = pesquisa.trim().toLocaleLowerCase("pt-BR");
+    return pacientes.filter((paciente) => !termo || paciente.nome.toLocaleLowerCase("pt-BR").includes(termo));
+  }, [pacientes, pesquisa]);
+
+  const selecionarPaciente = (id: string) => {
+    setPacienteId(id);
+    setEvolucoes(listarEvolucoesDoPaciente(id));
+    setInicio(""); setFim(""); setPeriodo({ inicio: "", fim: "" }); setErro("");
+  };
+
+  const filtrar = () => {
+    if ((inicio && !dataNascimentoValida(inicio)) || (fim && !dataNascimentoValida(fim))) return setErro("Informe datas válidas no formato DD/MM/AAAA.");
+    const inicioNumero = inicio ? dataParaNumero(inicio) : null;
+    const fimNumero = fim ? dataParaNumero(fim) : null;
+    if (inicioNumero && fimNumero && inicioNumero > fimNumero) return setErro("A data inicial não pode ser posterior à data final.");
+    setErro(""); setPeriodo({ inicio, fim });
+  };
+
+  const limpar = () => { setInicio(""); setFim(""); setPeriodo({ inicio: "", fim: "" }); setErro(""); };
+  const inicioNumero = periodo.inicio ? dataParaNumero(periodo.inicio) : null;
+  const fimNumero = periodo.fim ? dataParaNumero(periodo.fim) : null;
+  const historico = evolucoes.filter((evolucao) => {
+    const data = dataParaNumero(evolucao.data);
+    if (!data) return false;
+    return (!inicioNumero || data >= inicioNumero) && (!fimNumero || data <= fimNumero);
+  });
+  const pacienteSelecionado = pacientes.find((paciente) => paciente.id === pacienteId);
+
+  return <div className="space-y-6">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><h2 className="truncate text-xl font-bold">Evoluções</h2><Link to="/evolucoes/nova" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground sm:px-4"><Plus className="h-4 w-4" /><span className="hidden sm:inline">Nova Evolução</span><span className="sm:hidden">Nova</span></Link></div>
+    {mensagem && <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">{mensagem}</div>}
+
+    {!pacienteSelecionado ? <section className="space-y-4">
+      <label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><span className="sr-only">Pesquisar paciente</span><input value={pesquisa} onChange={(e) => setPesquisa(e.target.value)} placeholder="Pesquisar paciente" className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" /></label>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{pacientesFiltrados.map((paciente) => <button key={paciente.id} type="button" onClick={() => selecionarPaciente(paciente.id)} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition hover:border-primary/40 hover:bg-accent/50"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-primary"><UserRound className="h-4 w-4" /></span><span className="truncate text-sm font-semibold">{paciente.nome}</span><span className="text-xs text-muted-foreground">Ver histórico</span></button>)}</div>
+      {!pacientesFiltrados.length && <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Nenhum paciente encontrado.</p>}
+    </section> : <section className="space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border bg-card p-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">Histórico de</p><h3 className="truncate font-semibold">{pacienteSelecionado.nome}</h3></div><button type="button" onClick={() => { setPacienteId(""); setPesquisa(""); }} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-input px-3 py-2 text-sm font-medium hover:bg-muted"><X className="h-4 w-4" />Trocar paciente</button></div>
+      <div className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end">
+        <label className="space-y-1.5 text-sm font-medium">Data inicial<input inputMode="numeric" placeholder="DD/MM/AAAA" value={inicio} onChange={(e) => setInicio(mascaraData(e.target.value))} className="block w-full rounded-lg border border-input bg-background px-3 py-2.5 font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" /></label>
+        <label className="space-y-1.5 text-sm font-medium">Data final<input inputMode="numeric" placeholder="DD/MM/AAAA" value={fim} onChange={(e) => setFim(mascaraData(e.target.value))} className="block w-full rounded-lg border border-input bg-background px-3 py-2.5 font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" /></label>
+        <button type="button" onClick={filtrar} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Filtrar</button>
+        <button type="button" onClick={limpar} className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted">Limpar</button>
+        {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
+      </div>
+      <div className="space-y-3">{historico.map((evolucao) => <article key={evolucao.id} className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_12rem_auto] md:items-start"><div className="min-w-0"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h4 className="font-semibold">{evolucao.data}</h4><span className="text-xs text-muted-foreground">{evolucao.turno}</span><span className={evolucao.status === "Concluída" ? "rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground" : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"}>{evolucao.status}</span></div><p className="mt-1 text-xs text-muted-foreground">{evolucao.tecnico}</p><p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed">{evolucao.descricao}</p></div>{evolucao.foto ? <img src={evolucao.foto} alt={`Foto da evolução de ${evolucao.paciente}`} className="h-28 w-full rounded-md border border-border object-cover" /> : <div className="hidden md:block" />}<div className="flex gap-1 md:justify-end"><Link to="/evolucoes/$evolucaoId" params={{ evolucaoId: evolucao.id }} aria-label={`Visualizar evolução de ${evolucao.paciente}`} title="Visualizar" className="rounded p-2 text-muted-foreground hover:bg-accent hover:text-primary"><Eye className="h-4 w-4" /></Link><Link to="/evolucoes/$evolucaoId/editar" params={{ evolucaoId: evolucao.id }} aria-label={`Editar evolução de ${evolucao.paciente}`} title="Editar" className="rounded p-2 text-muted-foreground hover:bg-accent hover:text-primary"><Pencil className="h-4 w-4" /></Link></div></article>)}</div>
+      {!historico.length && <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">{periodo.inicio || periodo.fim ? "Nenhuma evolução encontrada neste período." : "Nenhuma evolução registrada para este paciente."}</p>}
+    </section>}
+  </div>;
 }
