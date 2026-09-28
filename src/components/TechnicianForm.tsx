@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { dataNascimentoValida, mascaraData } from "@/lib/pacientes";
+
 import { atualizarTecnico, buscarTecnico, definirMensagemTecnicos, salvarTecnico, type Tecnico } from "@/lib/tecnicos";
 
 const vazio: Omit<Tecnico, "id"> = {
@@ -27,6 +28,10 @@ type Erros = Partial<Record<keyof typeof vazio, string>>;
 
 const inputClass =
   "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+/* =========================
+   FUNÇÕES DE FORMATAÇÃO
+========================= */
 
 function somenteNumeros(valor: string) {
   return valor.replace(/\D/g, "");
@@ -73,13 +78,23 @@ function formatarEstado(valor: string) {
 }
 
 function gerarUsuario(nome: string) {
-  return nome
+  const nomeFormatado = nome
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .replace(/\s+/g, ".");
+
+  if (!nomeFormatado) {
+    return "";
+  }
+
+  return `zch_${nomeFormatado}`;
 }
+
+/* =========================
+   COMPONENTE
+========================= */
 
 export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   const navigate = useNavigate();
@@ -92,8 +107,16 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
   const [alterado, setAlterado] = useState(false);
 
+  const [consultandoCep, setConsultandoCep] = useState(false);
+
+  /* =========================
+     CARREGAR TÉCNICO NA EDIÇÃO
+  ========================= */
+
   useEffect(() => {
-    if (!tecnicoId) return;
+    if (!tecnicoId) {
+      return;
+    }
 
     const tecnico = buscarTecnico(tecnicoId);
 
@@ -107,6 +130,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     setForm(dados);
     setAlterado(false);
   }, [tecnicoId]);
+
+  /* =========================
+     ATUALIZAR CAMPOS
+  ========================= */
 
   const atualizar = (campo: keyof typeof vazio, valor: string) => {
     setForm((atual) => ({
@@ -122,16 +149,26 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     setAlterado(true);
   };
 
+  /*
+    O usuário é criado automaticamente.
+
+    Exemplo:
+    Maria Luísa Cavalheiro
+    ->
+    zch_maria.luisa.cavalheiro
+  */
+
   const atualizarNome = (valor: string) => {
     setForm((atual) => {
-      const usuarioAtualGerado = gerarUsuario(atual.nome);
+      const usuarioAnteriorGerado = gerarUsuario(atual.nome);
 
-      const podeAtualizarUsuario = !atual.usuario || atual.usuario === usuarioAtualGerado;
+      const usuarioPodeSerAtualizado = !atual.usuario || atual.usuario === usuarioAnteriorGerado;
 
       return {
         ...atual,
         nome: valor,
-        usuario: podeAtualizarUsuario ? gerarUsuario(valor) : atual.usuario,
+
+        usuario: usuarioPodeSerAtualizado ? gerarUsuario(valor) : atual.usuario,
       };
     });
 
@@ -142,6 +179,83 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
     setAlterado(true);
   };
+
+  /* =========================
+     BUSCAR CEP
+  ========================= */
+
+  const buscarCEP = async () => {
+    const cep = somenteNumeros(form.cep);
+
+    if (!cep) {
+      return;
+    }
+
+    if (cep.length !== 8) {
+      setErros((atuais) => ({
+        ...atuais,
+        cep: "Informe um CEP com 8 dígitos.",
+      }));
+
+      return;
+    }
+
+    setConsultandoCep(true);
+
+    try {
+      const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao consultar CEP");
+      }
+
+      const dados = await resposta.json();
+
+      if (dados.erro) {
+        setErros((atuais) => ({
+          ...atuais,
+          cep: "CEP não encontrado.",
+        }));
+
+        return;
+      }
+
+      setForm((atual) => ({
+        ...atual,
+
+        endereco: dados.logradouro ?? "",
+
+        bairro: dados.bairro ?? "",
+
+        cidade: dados.localidade ?? "",
+
+        estado: dados.uf ?? "",
+      }));
+
+      setErros((atuais) => ({
+        ...atuais,
+        cep: undefined,
+        endereco: undefined,
+        bairro: undefined,
+        cidade: undefined,
+        estado: undefined,
+      }));
+
+      setAlterado(true);
+    } catch {
+      setErros((atuais) => ({
+        ...atuais,
+
+        cep: "Não foi possível consultar o CEP. Preencha o endereço manualmente.",
+      }));
+    } finally {
+      setConsultandoCep(false);
+    }
+  };
+
+  /* =========================
+     SALVAR
+  ========================= */
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -227,6 +341,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     });
   };
 
+  /* =========================
+     CANCELAR
+  ========================= */
+
   const cancelar = () => {
     if (alterado) {
       const confirmar = window.confirm("Descartar alterações?\n\nAs informações preenchidas não serão salvas.");
@@ -245,6 +363,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     return <div className="text-sm text-muted-foreground">Técnico não encontrado.</div>;
   }
 
+  /* =========================
+     CAMPO PADRÃO
+  ========================= */
+
   const campo = (nome: keyof typeof vazio, label: string, input: React.ReactNode, opcional = false) => (
     <label className="space-y-2 text-sm font-medium text-foreground">
       <span>
@@ -259,17 +381,19 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     </label>
   );
 
+  /* =========================
+     TELA
+  ========================= */
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      {/* TÍTULO */}
-      <div>
-        <h2 className="text-xl font-bold text-foreground">{tecnicoId ? "Editar Técnico" : "Cadastro de Técnico"}</h2>
-
-        <p className="mt-1 text-sm text-muted-foreground">Preencha os dados do técnico de enfermagem.</p>
-      </div>
+      <h2 className="text-xl font-bold text-foreground">{tecnicoId ? "Editar Técnico" : "Cadastro de Técnico"}</h2>
 
       <form onSubmit={enviar} className="space-y-5" noValidate>
-        {/* DADOS DO TÉCNICO */}
+        {/* =====================
+            DADOS DO TÉCNICO
+        ====================== */}
+
         <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-5 text-base font-semibold text-foreground">Dados do técnico</h3>
 
@@ -277,12 +401,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
             {campo(
               "nome",
               "Nome completo",
-              <input
-                className={inputClass}
-                placeholder="Ex.: Carla Nogueira"
-                value={form.nome}
-                onChange={(e) => atualizarNome(e.target.value)}
-              />,
+              <input className={inputClass} value={form.nome} onChange={(e) => atualizarNome(e.target.value)} />,
             )}
 
             {campo(
@@ -318,7 +437,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
               "COREN",
               <input
                 className={inputClass}
-                placeholder="Ex.: COREN-RS 123456"
                 value={form.coren}
                 onChange={(e) => atualizar("coren", e.target.value.toUpperCase())}
               />,
@@ -339,15 +457,18 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
           </div>
         </section>
 
-        {/* ENDEREÇO */}
+        {/* =====================
+            ENDEREÇO
+        ====================== */}
+
         <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-5 text-base font-semibold text-foreground">Endereço</h3>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
-            <div>
-              {campo(
-                "cep",
-                "CEP",
+            {campo(
+              "cep",
+              "CEP",
+              <div>
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -355,9 +476,12 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                   placeholder="00000-000"
                   value={form.cep}
                   onChange={(e) => atualizar("cep", mascaraCEP(e.target.value))}
-                />,
-              )}
-            </div>
+                  onBlur={buscarCEP}
+                />
+
+                {consultandoCep && <span className="mt-1 block text-xs text-muted-foreground">Buscando CEP...</span>}
+              </div>,
+            )}
 
             <div className="md:col-span-2">
               {campo(
@@ -365,7 +489,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                 "Endereço",
                 <input
                   className={inputClass}
-                  placeholder="Rua, avenida..."
                   value={form.endereco}
                   onChange={(e) => atualizar("endereco", e.target.value)}
                 />,
@@ -390,7 +513,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
               "Complemento",
               <input
                 className={inputClass}
-                placeholder="Apto., casa..."
                 value={form.complemento}
                 onChange={(e) => atualizar("complemento", e.target.value)}
               />,
@@ -423,7 +545,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
               <input
                 className={inputClass}
                 maxLength={2}
-                placeholder="RS"
                 value={form.estado}
                 onChange={(e) => atualizar("estado", formatarEstado(e.target.value))}
               />,
@@ -431,15 +552,12 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
           </div>
         </section>
 
-        {/* ACESSO */}
-        <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <div className="mb-5">
-            <h3 className="text-base font-semibold text-foreground">Acesso ao sistema</h3>
+        {/* =====================
+            ACESSO AO SISTEMA
+        ====================== */}
 
-            <p className="mt-1 text-xs text-muted-foreground">
-              Credenciais utilizadas pelo técnico para acessar o sistema.
-            </p>
-          </div>
+        <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="mb-5 text-base font-semibold text-foreground">Acesso ao sistema</h3>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {campo(
@@ -448,7 +566,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
               <input
                 className={inputClass}
                 autoComplete="username"
-                placeholder="nome.sobrenome"
                 value={form.usuario}
                 onChange={(e) => atualizar("usuario", e.target.value.toLowerCase().replace(/\s+/g, "."))}
               />,
@@ -462,7 +579,6 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                   className={`${inputClass} pr-11`}
                   type={mostrarSenha ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Mínimo de 6 caracteres"
                   value={form.senha}
                   onChange={(e) => atualizar("senha", e.target.value)}
                 />
@@ -480,7 +596,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
           </div>
         </section>
 
-        {/* BOTÕES */}
+        {/* =====================
+            BOTÕES
+        ====================== */}
+
         <div className="flex justify-end gap-3 pb-4">
           <button
             type="button"
