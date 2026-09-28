@@ -7,10 +7,10 @@ import { listarTecnicos } from "@/lib/tecnicos";
 export const Route = createFileRoute("/_dashboard/home")({
   head: () => ({
     meta: [
-      { title: "Dashboard — ZeloCare" },
+      { title: "Home — ZeloCare" },
       {
         name: "description",
-        content: "Visão geral da clínica de Home Care.",
+        content: "Visão geral da clínica.",
       },
     ],
   }),
@@ -27,10 +27,10 @@ function HomePage() {
   const [proximosAniversariantes, setProximosAniversariantes] = useState<ReturnType<typeof listarTecnicos>>([]);
 
   useEffect(() => {
-    atualizarDashboard();
+    atualizarHome();
   }, []);
 
-  function atualizarDashboard() {
+  function atualizarHome() {
     const pacientes = listarPacientes();
     const tecnicos = listarTecnicos();
 
@@ -44,10 +44,11 @@ function HomePage() {
 
     const hoje = new Date();
 
-    const tecnicosOrdenados = [...tecnicos]
+    const aniversariantes = [...tecnicos]
       .filter((tecnico) => tecnico.nascimento)
       .sort((a, b) => {
         const [diaA, mesA] = a.nascimento.split("/").map(Number);
+
         const [diaB, mesB] = b.nascimento.split("/").map(Number);
 
         const aniversarioA = proximaDataAniversario(diaA, mesA, hoje);
@@ -56,19 +57,19 @@ function HomePage() {
 
         return aniversarioA.getTime() - aniversarioB.getTime();
       })
-      .slice(0, 5);
+      .slice(0, 3);
 
-    setProximosAniversariantes(tecnicosOrdenados);
+    setProximosAniversariantes(aniversariantes);
   }
 
   const cards = [
     {
-      label: "Pacientes — Processo Judicial",
+      label: "Processos Judiciais",
       valor: counts.processosJudiciais,
       icon: Scale,
     },
     {
-      label: "Pacientes Particulares",
+      label: "Particulares",
       valor: counts.particulares,
       icon: HeartHandshake,
     },
@@ -95,16 +96,9 @@ function HomePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* CARDS DE RESUMO */}
-      <div
-        className="
-          grid
-          grid-cols-1
-          gap-4
-          md:grid-cols-3
-        "
-      >
+    <div className="space-y-7">
+      {/* RESUMO */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cards.map(({ label, valor, icon: Icon }) => (
           <div
             key={label}
@@ -146,7 +140,7 @@ function HomePage() {
         ))}
       </div>
 
-      {/* ATALHOS */}
+      {/* AÇÕES RÁPIDAS */}
       <div className="flex flex-wrap gap-3">
         {atalhos.map(({ label, to }) => (
           <Link
@@ -168,12 +162,13 @@ function HomePage() {
             "
           >
             <Plus className="h-4 w-4" />
+
             {label}
           </Link>
         ))}
       </div>
 
-      {/* PRÓXIMOS ANIVERSARIANTES */}
+      {/* ANIVERSARIANTES */}
       <section
         className="
           rounded-xl
@@ -209,24 +204,12 @@ function HomePage() {
             <Cake className="h-5 w-5" />
           </div>
 
-          <div>
-            <h3 className="font-semibold text-foreground">Próximos aniversariantes</h3>
-
-            <p className="text-xs text-muted-foreground">Técnicos com os aniversários mais próximos</p>
-          </div>
+          <h3 className="font-semibold text-foreground">Próximos aniversariantes</h3>
         </div>
 
         <div className="p-5">
           {proximosAniversariantes.length > 0 ? (
-            <div
-              className="
-                grid
-                grid-cols-1
-                gap-3
-                sm:grid-cols-2
-                lg:grid-cols-3
-              "
-            >
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {proximosAniversariantes.map((tecnico) => {
                 const [dia, mes] = tecnico.nascimento.split("/").map(Number);
 
@@ -245,28 +228,16 @@ function HomePage() {
                       py-3
                     "
                   >
-                    <div className="min-w-0">
-                      <p
-                        className="
-                          truncate
-                          text-sm
-                          font-medium
-                          text-foreground
-                        "
-                      >
-                        {tecnico.nome}
-                      </p>
-
-                      <p
-                        className="
-                          mt-0.5
-                          text-xs
-                          text-muted-foreground
-                        "
-                      >
-                        Técnico de Enfermagem
-                      </p>
-                    </div>
+                    <p
+                      className="
+                        truncate
+                        text-sm
+                        font-medium
+                        text-foreground
+                      "
+                    >
+                      {tecnico.nome}
+                    </p>
 
                     <div
                       className="
@@ -287,17 +258,7 @@ function HomePage() {
               })}
             </div>
           ) : (
-            <div className="py-6 text-center">
-              <Cake
-                className="
-                  mx-auto
-                  mb-2
-                  h-7
-                  w-7
-                  text-muted-foreground
-                "
-              />
-
+            <div className="py-5 text-center">
               <p className="text-sm text-muted-foreground">Nenhum aniversário cadastrado.</p>
             </div>
           )}
