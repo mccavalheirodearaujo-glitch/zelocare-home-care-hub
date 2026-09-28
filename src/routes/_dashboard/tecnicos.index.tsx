@@ -1,0 +1,454 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Eye,
+  FileDown,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+  UserRound,
+  MapPin,
+  Phone,
+  KeyRound,
+  CalendarDays,
+  CreditCard,
+  BadgeCheck,
+} from "lucide-react";
+
+import {
+  consumirMensagemTecnicos,
+  excluirTecnico,
+  listarTecnicos,
+  tecnicosFicticios,
+  type Tecnico,
+} from "@/lib/tecnicos";
+
+export const Route = createFileRoute("/_dashboard/tecnicos/")({
+  head: () => ({
+    meta: [
+      { title: "Técnicos — ZeloCare" },
+      {
+        name: "description",
+        content: "Cadastro e gestão da equipe técnica da ZeloCare.",
+      },
+      { property: "og:title", content: "Técnicos — ZeloCare" },
+      {
+        property: "og:description",
+        content: "Cadastro e gestão da equipe técnica da ZeloCare.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+
+  component: TecnicosPage,
+});
+
+function TecnicosPage() {
+  const [tecnicos, setTecnicos] = useState<Tecnico[]>(tecnicosFicticios);
+
+  const [confirmando, setConfirmando] = useState<Tecnico | null>(null);
+
+  const [visualizando, setVisualizando] = useState<Tecnico | null>(null);
+
+  const [mensagem, setMensagem] = useState("");
+
+  const [busca, setBusca] = useState("");
+
+  useEffect(() => {
+    setTecnicos(listarTecnicos());
+    setMensagem(consumirMensagemTecnicos());
+  }, []);
+
+  /* =========================
+     BUSCA
+  ========================= */
+
+  const tecnicosFiltrados = useMemo(() => {
+    const termo = busca.toLowerCase().trim();
+
+    if (!termo) {
+      return tecnicos;
+    }
+
+    return tecnicos.filter((tecnico) => {
+      return (
+        tecnico.nome.toLowerCase().includes(termo) ||
+        tecnico.cpf.toLowerCase().includes(termo) ||
+        tecnico.coren.toLowerCase().includes(termo)
+      );
+    });
+  }, [tecnicos, busca]);
+
+  /* =========================
+     EXCLUIR
+  ========================= */
+
+  const excluir = () => {
+    if (!confirmando) {
+      return;
+    }
+
+    excluirTecnico(confirmando.id);
+
+    setTecnicos(listarTecnicos());
+
+    setConfirmando(null);
+
+    setMensagem("Técnico excluído com sucesso.");
+  };
+
+  /* =========================
+     ENDEREÇO COMPLETO
+  ========================= */
+
+  const enderecoCompleto = (tecnico: Tecnico) => {
+    const primeiraLinha = [tecnico.endereco, tecnico.numero].filter(Boolean).join(", ");
+
+    const complemento = tecnico.complemento ? ` - ${tecnico.complemento}` : "";
+
+    const segundaLinha = [tecnico.bairro, tecnico.cidade, tecnico.estado].filter(Boolean).join(" - ");
+
+    const cep = tecnico.cep ? `CEP ${tecnico.cep}` : "";
+
+    return [`${primeiraLinha}${complemento}`, segundaLinha, cep].filter(Boolean).join(" • ");
+  };
+
+  /* =========================
+     EXPORTAR PDF
+     Será conectado na próxima etapa.
+  ========================= */
+
+  const exportarPDF = () => {
+    window.alert("A exportação em PDF será configurada na próxima etapa.");
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* =====================
+          CABEÇALHO
+      ====================== */}
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Técnicos</h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            {tecnicos.length === 1 ? "1 técnico cadastrado" : `${tecnicos.length} técnicos cadastrados`}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportarPDF}
+            className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
+          >
+            <FileDown className="h-4 w-4" />
+            Exportar PDF
+          </button>
+
+          <Link
+            to="/tecnicos/novo"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Técnico
+          </Link>
+        </div>
+      </div>
+
+      {/* =====================
+          MENSAGEM
+      ====================== */}
+
+      {mensagem && (
+        <div className="rounded-lg border border-primary/20 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+          {mensagem}
+        </div>
+      )}
+
+      {/* =====================
+          PESQUISA
+      ====================== */}
+
+      <div className="relative max-w-xl">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+        <input
+          type="search"
+          value={busca}
+          onChange={(evento) => setBusca(evento.target.value)}
+          placeholder="Buscar por nome, CPF ou COREN"
+          className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      {/* =====================
+          TABELA
+      ====================== */}
+
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/30 text-left">
+                <th className="px-5 py-3.5 font-semibold text-foreground">Técnico</th>
+
+                <th className="px-4 py-3.5 font-semibold text-foreground">COREN</th>
+
+                <th className="px-4 py-3.5 font-semibold text-foreground">CPF</th>
+
+                <th className="px-4 py-3.5 font-semibold text-foreground">Nascimento</th>
+
+                <th className="w-[130px] px-4 py-3.5 text-center font-semibold text-foreground">Ações</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {tecnicosFiltrados.map((tecnico) => (
+                <tr key={tecnico.id} className="border-b border-border last:border-0 hover:bg-muted/30">
+                  {/* NOME */}
+
+                  <td className="px-5 py-4">
+                    <button
+                      type="button"
+                      onClick={() => setVisualizando(tecnico)}
+                      className="text-left font-semibold text-foreground hover:text-primary"
+                    >
+                      Téc. Enfermagem {tecnico.nome}
+                    </button>
+                  </td>
+
+                  {/* COREN */}
+
+                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.coren || "—"}</td>
+
+                  {/* CPF */}
+
+                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.cpf || "—"}</td>
+
+                  {/* NASCIMENTO */}
+
+                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.nascimento || "—"}</td>
+
+                  {/* AÇÕES */}
+
+                  <td className="px-4 py-4">
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setVisualizando(tecnico)}
+                        title="Visualizar"
+                        aria-label={`Visualizar ${tecnico.nome}`}
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+
+                      <Link
+                        to="/tecnicos/$tecnicoId/editar"
+                        params={{
+                          tecnicoId: tecnico.id,
+                        }}
+                        title="Editar"
+                        aria-label={`Editar ${tecnico.nome}`}
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirmando(tecnico)}
+                        title="Excluir"
+                        aria-label={`Excluir ${tecnico.nome}`}
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* NENHUM RESULTADO */}
+
+        {tecnicosFiltrados.length === 0 && (
+          <div className="px-6 py-12 text-center">
+            <UserRound className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
+
+            <p className="font-medium text-foreground">Nenhum técnico encontrado</p>
+
+            <p className="mt-1 text-sm text-muted-foreground">Verifique o nome, CPF ou COREN informado.</p>
+          </div>
+        )}
+      </div>
+
+      {/* =====================
+          MODAL DE DETALHES
+      ====================== */}
+
+      {visualizando && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) {
+              setVisualizando(null);
+            }
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card shadow-xl">
+            {/* CABEÇALHO */}
+
+            <div className="flex items-start justify-between border-b border-border px-6 py-5">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Técnico de Enfermagem
+                </p>
+
+                <h3 className="mt-1 text-lg font-bold text-foreground">{visualizando.nome}</h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setVisualizando(null)}
+                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* CONTEÚDO */}
+
+            <div className="space-y-6 p-6">
+              {/* DADOS PROFISSIONAIS */}
+
+              <section>
+                <h4 className="mb-4 text-sm font-semibold text-foreground">Dados do técnico</h4>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Detalhe icone={<BadgeCheck className="h-4 w-4" />} titulo="COREN" valor={visualizando.coren} />
+
+                  <Detalhe icone={<CreditCard className="h-4 w-4" />} titulo="CPF" valor={visualizando.cpf} />
+
+                  <Detalhe
+                    icone={<CalendarDays className="h-4 w-4" />}
+                    titulo="Data de nascimento"
+                    valor={visualizando.nascimento}
+                  />
+
+                  <Detalhe icone={<Phone className="h-4 w-4" />} titulo="Celular" valor={visualizando.celular} />
+                </div>
+              </section>
+
+              {/* ENDEREÇO */}
+
+              <section className="border-t border-border pt-5">
+                <h4 className="mb-4 text-sm font-semibold text-foreground">Endereço</h4>
+
+                <Detalhe
+                  icone={<MapPin className="h-4 w-4" />}
+                  titulo="Endereço completo"
+                  valor={enderecoCompleto(visualizando)}
+                />
+              </section>
+
+              {/* ACESSO */}
+
+              <section className="border-t border-border pt-5">
+                <h4 className="mb-4 text-sm font-semibold text-foreground">Acesso ao sistema</h4>
+
+                <Detalhe icone={<KeyRound className="h-4 w-4" />} titulo="Usuário" valor={visualizando.usuario} />
+              </section>
+            </div>
+
+            {/* RODAPÉ */}
+
+            <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setVisualizando(null)}
+                className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+              >
+                Fechar
+              </button>
+
+              <Link
+                to="/tecnicos/$tecnicoId/editar"
+                params={{
+                  tecnicoId: visualizando.id,
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <Pencil className="h-4 w-4" />
+                Editar técnico
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================
+          CONFIRMAR EXCLUSÃO
+      ====================== */}
+
+      {confirmando && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-foreground">Excluir técnico</h3>
+
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Tem certeza de que deseja excluir{" "}
+              <strong className="font-semibold text-foreground">{confirmando.nome}</strong>?
+            </p>
+
+            <p className="mt-1 text-sm text-muted-foreground">Esta ação removerá o cadastro do técnico.</p>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmando(null)}
+                className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                onClick={excluir}
+                className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =========================
+   ITEM DE DETALHE
+========================= */
+
+function Detalhe({ icone, titulo, valor }: { icone: React.ReactNode; titulo: string; valor?: string }) {
+  return (
+    <div className="flex gap-3">
+      <div className="mt-0.5 text-primary">{icone}</div>
+
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{titulo}</p>
+
+        <p className="mt-0.5 break-words text-sm font-medium text-foreground">{valor || "Não informado"}</p>
+      </div>
+    </div>
+  );
+}
