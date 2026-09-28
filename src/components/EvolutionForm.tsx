@@ -4,8 +4,8 @@ import { listarPacientes, mascaraData, dataNascimentoValida } from "@/lib/pacien
 import { listarTecnicos } from "@/lib/tecnicos";
 import { atualizarEvolucao, buscarEvolucao, definirMensagemEvolucoes, salvarEvolucao, type Evolucao } from "@/lib/evolucoes";
 
-type Form = Pick<Evolucao, "pacienteId" | "data" | "turno" | "tecnicoId" | "descricao" | "status" | "foto">;
-const vazio: Form = { pacienteId: "", data: "", turno: "Manhã", tecnicoId: "", descricao: "", status: "Aberta", foto: undefined };
+type Form = Pick<Evolucao, "pacienteId" | "data" | "turno" | "tecnicoId" | "descricao" | "status"> & { foto: string };
+const vazio: Form = { pacienteId: "", data: "", turno: "Manhã", tecnicoId: "", descricao: "", status: "Aberta", foto: "" };
 type Erros = Partial<Record<keyof Form, string>>;
 const inputClass = "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
@@ -22,7 +22,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
     const evolucao = buscarEvolucao(evolucaoId);
     if (!evolucao) return;
     setOriginal(evolucao);
-    setForm({ pacienteId: evolucao.pacienteId, data: evolucao.data, turno: evolucao.turno, tecnicoId: evolucao.tecnicoId, descricao: evolucao.descricao, status: evolucao.status, foto: evolucao.foto });
+    setForm({ pacienteId: evolucao.pacienteId, data: evolucao.data, turno: evolucao.turno, tecnicoId: evolucao.tecnicoId, descricao: evolucao.descricao, status: evolucao.status, foto: evolucao.foto ?? "" });
   }, [evolucaoId]);
 
   const atualizar = (campo: keyof Form, valor: string) => {
