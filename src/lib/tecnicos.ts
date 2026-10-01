@@ -22,6 +22,18 @@ export type Tecnico = {
   senha: string;
 };
 
+/*
+  Relação entre técnicos e pacientes.
+
+  Um técnico pode atender vários pacientes
+  e um paciente pode possuir vários técnicos.
+*/
+export type VinculoTecnicoPaciente = {
+  id: string;
+  tecnicoId: string;
+  pacienteId: string;
+};
+
 type TecnicoLegado = Partial<Tecnico> & {
   id: string;
   nome: string;
@@ -31,6 +43,7 @@ type TecnicoLegado = Partial<Tecnico> & {
 const CHAVE = "zelocare:tecnicos";
 const EXCLUIDOS = "zelocare:tecnicos-excluidos";
 const MENSAGEM = "zelocare:tecnicos-mensagem";
+const CHAVE_VINCULOS = "zelocare:vinculos-tecnico-paciente";
 
 /*
   Técnicos usados inicialmente para demonstração.
@@ -242,8 +255,7 @@ export function atualizarTecnico(tecnico: Tecnico) {
 /*
   Exclui um técnico.
 
-  Técnicos fictícios também permanecem excluídos
-  após atualizar a página.
+  Também remove os vínculos dele com pacientes.
 */
 export function excluirTecnico(id: string) {
   const atuais = salvos().filter((tecnico) => tecnico.id !== id);
@@ -257,6 +269,8 @@ export function excluirTecnico(id: string) {
       window.localStorage.setItem(EXCLUIDOS, JSON.stringify([...excluidos, id]));
     }
   }
+
+  removerVinculosDoTecnico(id);
 }
 
 /*
@@ -273,4 +287,125 @@ export function consumirMensagemTecnicos() {
   window.sessionStorage.removeItem(MENSAGEM);
 
   return texto;
+}
+
+/* =========================================================
+   VÍNCULOS ENTRE TÉCNICOS E PACIENTES
+   ========================================================= */
+
+/*
+  Lista todos os vínculos existentes.
+*/
+export function listarVinculosTecnicoPaciente(): VinculoTecnicoPaciente[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    const bruto = window.localStorage.getItem(CHAVE_VINCULOS);
+
+    return bruto ? (JSON.parse(bruto) as VinculoTecnicoPaciente[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/*
+  Cria um vínculo entre um técnico e um paciente.
+
+  Se o vínculo já existir, não cria outro.
+*/
+export function vincularTecnicoPaciente(tecnicoId: string, pacienteId: string): VinculoTecnicoPaciente {
+  const atuais = listarVinculosTecnicoPaciente();
+
+  const existente = atuais.find((vinculo) => vinculo.tecnicoId === tecnicoId && vinculo.pacienteId === pacienteId);
+
+  if (existente) {
+    return existente;
+  }
+
+  const novo: VinculoTecnicoPaciente = {
+    id: `v-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+
+    tecnicoId,
+    pacienteId,
+  };
+
+  window.localStorage.setItem(CHAVE_VINCULOS, JSON.stringify([...atuais, novo]));
+
+  return novo;
+}
+
+/*
+  Desvincula um paciente de um técnico.
+
+  Nenhum dos dois cadastros é excluído.
+*/
+export function desvincularTecnicoPaciente(tecnicoId: string, pacienteId: string): void {
+  const restantes = listarVinculosTecnicoPaciente().filter(
+    (vinculo) => !(vinculo.tecnicoId === tecnicoId && vinculo.pacienteId === pacienteId),
+  );
+
+  window.localStorage.setItem(CHAVE_VINCULOS, JSON.stringify(restantes));
+}
+
+/*
+  Retorna os IDs dos pacientes
+  vinculados ao técnico informado.
+*/
+export function listarPacientesDoTecnico(tecnicoId: string): string[] {
+  return listarVinculosTecnicoPaciente()
+    .filter((vinculo) => vinculo.tecnicoId === tecnicoId)
+    .map((vinculo) => vinculo.pacienteId);
+}
+
+/*
+  Retorna os IDs dos técnicos
+  vinculados ao paciente informado.
+*/
+export function listarTecnicosDoPaciente(pacienteId: string): string[] {
+  return listarVinculosTecnicoPaciente()
+    .filter((vinculo) => vinculo.pacienteId === pacienteId)
+    .map((vinculo) => vinculo.tecnicoId);
+}
+
+/*
+  Verifica se o técnico já está
+  vinculado ao paciente.
+*/
+export function tecnicoEstaVinculadoAoPaciente(tecnicoId: string, pacienteId: string): boolean {
+  return listarVinculosTecnicoPaciente().some(
+    (vinculo) => vinculo.tecnicoId === tecnicoId && vinculo.pacienteId === pacienteId,
+  );
+}
+
+/*
+  Remove todos os vínculos de um técnico.
+
+  Usado quando um técnico é excluído.
+*/
+export function removerVinculosDoTecnico(tecnicoId: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const restantes = listarVinculosTecnicoPaciente().filter((vinculo) => vinculo.tecnicoId !== tecnicoId);
+
+  window.localStorage.setItem(CHAVE_VINCULOS, JSON.stringify(restantes));
+}
+
+/*
+  Remove todos os vínculos de um paciente.
+
+  Vamos usar esta função depois
+  quando ajustarmos a exclusão de pacientes.
+*/
+export function removerVinculosDoPaciente(pacienteId: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const restantes = listarVinculosTecnicoPaciente().filter((vinculo) => vinculo.pacienteId !== pacienteId);
+
+  window.localStorage.setItem(CHAVE_VINCULOS, JSON.stringify(restantes));
 }
