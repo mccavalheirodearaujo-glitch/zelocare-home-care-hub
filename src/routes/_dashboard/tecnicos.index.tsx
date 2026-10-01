@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Eye,
   FileDown,
@@ -109,27 +109,447 @@ function TecnicosPage() {
 
     const complemento = tecnico.complemento ? ` - ${tecnico.complemento}` : "";
 
-    const segundaLinha = [tecnico.bairro, tecnico.cidade, tecnico.estado].filter(Boolean).join(" - ");
+    const cidadeEstado =
+      tecnico.cidade && tecnico.estado ? `${tecnico.cidade}/${tecnico.estado}` : tecnico.cidade || tecnico.estado;
 
-    const cep = tecnico.cep ? `CEP ${tecnico.cep}` : "";
+    const partes = [
+      `${primeiraLinha}${complemento}`.trim(),
+      tecnico.bairro,
+      cidadeEstado,
+      tecnico.cep ? `CEP ${tecnico.cep}` : "",
+    ].filter(Boolean);
 
-    return [`${primeiraLinha}${complemento}`, segundaLinha, cep].filter(Boolean).join(" • ");
+    return partes.length ? partes.join(" - ") : "Não informado";
+  };
+
+  /* =========================
+     SEGURANÇA PARA HTML
+  ========================= */
+
+  const escaparHTML = (valor: string | undefined) => {
+    return (valor || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   };
 
   /* =========================
      EXPORTAR PDF
-     Será conectado na próxima etapa.
   ========================= */
 
   const exportarPDF = () => {
-    window.alert("A exportação em PDF será configurada na próxima etapa.");
+    if (tecnicos.length === 0) {
+      window.alert("Não há técnicos cadastrados para exportar.");
+      return;
+    }
+
+    const janela = window.open("", "_blank", "width=1200,height=800");
+
+    if (!janela) {
+      window.alert("Não foi possível abrir o relatório. Verifique se o navegador está bloqueando pop-ups.");
+      return;
+    }
+
+    const agora = new Date();
+
+    const dataEmissao = agora.toLocaleDateString("pt-BR");
+
+    const horaEmissao = agora.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const linhas = tecnicos
+      .map(
+        (tecnico) => `
+          <tr>
+            <td class="nome">
+              Téc. Enfermagem ${escaparHTML(tecnico.nome)}
+            </td>
+
+            <td>
+              ${escaparHTML(tecnico.cpf) || "—"}
+            </td>
+
+            <td>
+              ${escaparHTML(tecnico.coren) || "—"}
+            </td>
+
+            <td>
+              ${escaparHTML(tecnico.celular) || "—"}
+            </td>
+
+            <td class="nascimento">
+              ${escaparHTML(tecnico.nascimento) || "—"}
+            </td>
+
+            <td class="endereco">
+              ${escaparHTML(enderecoCompleto(tecnico))}
+            </td>
+          </tr>
+        `,
+      )
+      .join("");
+
+    janela.document.write(`
+      <!DOCTYPE html>
+
+      <html lang="pt-BR">
+
+        <head>
+
+          <meta charset="UTF-8" />
+
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+          />
+
+          <title>Relação de Técnicos - ZeloCare</title>
+
+          <style>
+
+            @page {
+              size: A4 landscape;
+              margin: 14mm;
+            }
+
+            * {
+              box-sizing: border-box;
+            }
+
+            body {
+              margin: 0;
+              background: #ffffff;
+              color: #17211b;
+              font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+              font-size: 10px;
+            }
+
+            .documento {
+              width: 100%;
+            }
+
+            .cabecalho {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 20px;
+              padding-bottom: 14px;
+              border-bottom: 2px solid #178b50;
+            }
+
+            .marca {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+            }
+
+            .simbolo {
+              display: flex;
+              width: 38px;
+              height: 38px;
+              align-items: center;
+              justify-content: center;
+              border-radius: 9px;
+              background: #178b50;
+              color: #ffffff;
+              font-size: 20px;
+              font-weight: bold;
+            }
+
+            .marca-nome {
+              margin: 0;
+              color: #178b50;
+              font-size: 22px;
+              font-weight: 700;
+              letter-spacing: -0.4px;
+            }
+
+            .marca-descricao {
+              margin: 3px 0 0;
+              color: #66736b;
+              font-size: 9px;
+            }
+
+            .emissao {
+              text-align: right;
+              color: #66736b;
+              font-size: 9px;
+              line-height: 1.5;
+            }
+
+            .titulo {
+              margin-top: 20px;
+              margin-bottom: 16px;
+            }
+
+            .titulo h1 {
+              margin: 0;
+              color: #17211b;
+              font-size: 17px;
+              font-weight: 700;
+            }
+
+            .titulo p {
+              margin: 5px 0 0;
+              color: #66736b;
+              font-size: 9px;
+            }
+
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            thead {
+              display: table-header-group;
+            }
+
+            tr {
+              page-break-inside: avoid;
+            }
+
+            th {
+              padding: 9px 7px;
+              border: 1px solid #d9e2dc;
+              background: #f0f6f2;
+              color: #25362c;
+              font-size: 8.5px;
+              font-weight: 700;
+              text-align: left;
+            }
+
+            td {
+              padding: 9px 7px;
+              border: 1px solid #d9e2dc;
+              color: #34463b;
+              font-size: 8.5px;
+              line-height: 1.4;
+              vertical-align: top;
+              overflow-wrap: anywhere;
+            }
+
+            tbody tr:nth-child(even) {
+              background: #fafcfb;
+            }
+
+            .nome {
+              width: 18%;
+              color: #17211b;
+              font-weight: 600;
+            }
+
+            th:nth-child(1) {
+              width: 18%;
+            }
+
+            th:nth-child(2) {
+              width: 13%;
+            }
+
+            th:nth-child(3) {
+              width: 13%;
+            }
+
+            th:nth-child(4) {
+              width: 13%;
+            }
+
+            th:nth-child(5) {
+              width: 11%;
+            }
+
+            th:nth-child(6) {
+              width: 32%;
+            }
+
+            .nascimento {
+              white-space: nowrap;
+            }
+
+            .endereco {
+              line-height: 1.5;
+            }
+
+            .rodape {
+              display: flex;
+              justify-content: space-between;
+              gap: 20px;
+              margin-top: 14px;
+              padding-top: 9px;
+              border-top: 1px solid #d9e2dc;
+              color: #7a857e;
+              font-size: 8px;
+            }
+
+            .acoes-impressao {
+              margin-top: 20px;
+              text-align: right;
+            }
+
+            .botao {
+              border: 0;
+              border-radius: 7px;
+              background: #178b50;
+              color: #ffffff;
+              cursor: pointer;
+              padding: 10px 16px;
+              font-size: 12px;
+              font-weight: 700;
+            }
+
+            .botao:hover {
+              opacity: 0.9;
+            }
+
+            @media print {
+
+              body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+              }
+
+              .acoes-impressao {
+                display: none;
+              }
+
+            }
+
+          </style>
+
+        </head>
+
+        <body>
+
+          <main class="documento">
+
+            <header class="cabecalho">
+
+              <div class="marca">
+
+                <div class="simbolo">
+                  +
+                </div>
+
+                <div>
+
+                  <p class="marca-nome">
+                    ZeloCare
+                  </p>
+
+                  <p class="marca-descricao">
+                    Sistema de Gestão de Home Care
+                  </p>
+
+                </div>
+
+              </div>
+
+              <div class="emissao">
+
+                <strong>Data de emissão</strong><br />
+
+                ${dataEmissao} às ${horaEmissao}
+
+              </div>
+
+            </header>
+
+            <section class="titulo">
+
+              <h1>
+                Relação de Técnicos de Enfermagem
+              </h1>
+
+              <p>
+                ${tecnicos.length === 1 ? "1 técnico cadastrado" : `${tecnicos.length} técnicos cadastrados`}
+              </p>
+
+            </section>
+
+            <table>
+
+              <thead>
+
+                <tr>
+
+                  <th>
+                    Técnico
+                  </th>
+
+                  <th>
+                    CPF
+                  </th>
+
+                  <th>
+                    COREN
+                  </th>
+
+                  <th>
+                    Celular
+                  </th>
+
+                  <th>
+                    Nascimento
+                  </th>
+
+                  <th>
+                    Endereço
+                  </th>
+
+                </tr>
+
+              </thead>
+
+              <tbody>
+                ${linhas}
+              </tbody>
+
+            </table>
+
+            <footer class="rodape">
+
+              <span>
+                ZeloCare
+              </span>
+
+              <span>
+                Documento emitido em ${dataEmissao}
+              </span>
+
+            </footer>
+
+            <div class="acoes-impressao">
+
+              <button
+                class="botao"
+                onclick="window.print()"
+              >
+                Imprimir / Salvar como PDF
+              </button>
+
+            </div>
+
+          </main>
+
+        </body>
+
+      </html>
+    `);
+
+    janela.document.close();
   };
 
   return (
     <div className="space-y-5">
-      {/* =====================
-          CABEÇALHO
-      ====================== */}
+      {/* CABEÇALHO */}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -160,9 +580,7 @@ function TecnicosPage() {
         </div>
       </div>
 
-      {/* =====================
-          MENSAGEM
-      ====================== */}
+      {/* MENSAGEM */}
 
       {mensagem && (
         <div className="rounded-lg border border-primary/20 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
@@ -170,9 +588,7 @@ function TecnicosPage() {
         </div>
       )}
 
-      {/* =====================
-          PESQUISA
-      ====================== */}
+      {/* PESQUISA */}
 
       <div className="relative max-w-xl">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -186,9 +602,7 @@ function TecnicosPage() {
         />
       </div>
 
-      {/* =====================
-          TABELA
-      ====================== */}
+      {/* TABELA */}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="overflow-x-auto">
@@ -210,8 +624,6 @@ function TecnicosPage() {
             <tbody>
               {tecnicosFiltrados.map((tecnico) => (
                 <tr key={tecnico.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                  {/* NOME */}
-
                   <td className="px-5 py-4">
                     <button
                       type="button"
@@ -222,19 +634,11 @@ function TecnicosPage() {
                     </button>
                   </td>
 
-                  {/* COREN */}
-
                   <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.coren || "—"}</td>
-
-                  {/* CPF */}
 
                   <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.cpf || "—"}</td>
 
-                  {/* NASCIMENTO */}
-
                   <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.nascimento || "—"}</td>
-
-                  {/* AÇÕES */}
 
                   <td className="px-4 py-4">
                     <div className="flex items-center justify-center gap-1">
@@ -277,8 +681,6 @@ function TecnicosPage() {
           </table>
         </div>
 
-        {/* NENHUM RESULTADO */}
-
         {tecnicosFiltrados.length === 0 && (
           <div className="px-6 py-12 text-center">
             <UserRound className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
@@ -290,9 +692,7 @@ function TecnicosPage() {
         )}
       </div>
 
-      {/* =====================
-          MODAL DE DETALHES
-      ====================== */}
+      {/* MODAL DE DETALHES */}
 
       {visualizando && (
         <div
@@ -304,8 +704,6 @@ function TecnicosPage() {
           }}
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card shadow-xl">
-            {/* CABEÇALHO */}
-
             <div className="flex items-start justify-between border-b border-border px-6 py-5">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -325,11 +723,7 @@ function TecnicosPage() {
               </button>
             </div>
 
-            {/* CONTEÚDO */}
-
             <div className="space-y-6 p-6">
-              {/* DADOS PROFISSIONAIS */}
-
               <section>
                 <h4 className="mb-4 text-sm font-semibold text-foreground">Dados do técnico</h4>
 
@@ -348,8 +742,6 @@ function TecnicosPage() {
                 </div>
               </section>
 
-              {/* ENDEREÇO */}
-
               <section className="border-t border-border pt-5">
                 <h4 className="mb-4 text-sm font-semibold text-foreground">Endereço</h4>
 
@@ -360,16 +752,12 @@ function TecnicosPage() {
                 />
               </section>
 
-              {/* ACESSO */}
-
               <section className="border-t border-border pt-5">
                 <h4 className="mb-4 text-sm font-semibold text-foreground">Acesso ao sistema</h4>
 
                 <Detalhe icone={<KeyRound className="h-4 w-4" />} titulo="Usuário" valor={visualizando.usuario} />
               </section>
             </div>
-
-            {/* RODAPÉ */}
 
             <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
               <button
@@ -395,9 +783,7 @@ function TecnicosPage() {
         </div>
       )}
 
-      {/* =====================
-          CONFIRMAR EXCLUSÃO
-      ====================== */}
+      {/* CONFIRMAR EXCLUSÃO */}
 
       {confirmando && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
@@ -435,11 +821,7 @@ function TecnicosPage() {
   );
 }
 
-/* =========================
-   ITEM DE DETALHE
-========================= */
-
-function Detalhe({ icone, titulo, valor }: { icone: React.ReactNode; titulo: string; valor?: string }) {
+function Detalhe({ icone, titulo, valor }: { icone: ReactNode; titulo: string; valor?: string }) {
   return (
     <div className="flex gap-3">
       <div className="mt-0.5 text-primary">{icone}</div>
