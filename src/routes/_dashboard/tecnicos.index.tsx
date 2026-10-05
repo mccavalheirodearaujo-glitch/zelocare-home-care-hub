@@ -16,8 +16,6 @@ import {
   CreditCard,
   BadgeCheck,
   Users,
-  UserPlus,
-  Unlink,
 } from "lucide-react";
 
 import {
@@ -26,8 +24,6 @@ import {
   listarTecnicos,
   tecnicosFicticios,
   listarPacientesDoTecnico,
-  vincularTecnicoPaciente,
-  desvincularTecnicoPaciente,
   type Tecnico,
 } from "@/lib/tecnicos";
 
@@ -69,10 +65,6 @@ function TecnicosPage() {
 
   const [idsPacientesVinculados, setIdsPacientesVinculados] = useState<string[]>([]);
 
-  const [abrirVinculo, setAbrirVinculo] = useState(false);
-
-  const [buscaPaciente, setBuscaPaciente] = useState("");
-
   useEffect(() => {
     setTecnicos(listarTecnicos());
     setPacientes(listarPacientes());
@@ -107,9 +99,6 @@ function TecnicosPage() {
     setVisualizando(tecnico);
 
     setIdsPacientesVinculados(listarPacientesDoTecnico(tecnico.id));
-
-    setAbrirVinculo(false);
-    setBuscaPaciente("");
   };
 
   /* =========================
@@ -119,51 +108,6 @@ function TecnicosPage() {
   const pacientesVinculados = useMemo(() => {
     return pacientes.filter((paciente) => idsPacientesVinculados.includes(paciente.id));
   }, [pacientes, idsPacientesVinculados]);
-
-  const pacientesDisponiveis = useMemo(() => {
-    const termo = buscaPaciente.toLowerCase().trim();
-
-    return pacientes.filter((paciente) => {
-      const naoVinculado = !idsPacientesVinculados.includes(paciente.id);
-
-      const correspondeBusca =
-        !termo || paciente.nome.toLowerCase().includes(termo) || paciente.cpf.toLowerCase().includes(termo);
-
-      return naoVinculado && correspondeBusca;
-    });
-  }, [pacientes, idsPacientesVinculados, buscaPaciente]);
-
-  const vincularPaciente = (pacienteId: string) => {
-    if (!visualizando) {
-      return;
-    }
-
-    vincularTecnicoPaciente(visualizando.id, pacienteId);
-
-    setIdsPacientesVinculados(listarPacientesDoTecnico(visualizando.id));
-
-    setBuscaPaciente("");
-  };
-
-  const desvincularPaciente = (pacienteId: string) => {
-    if (!visualizando) {
-      return;
-    }
-
-    const paciente = pacientes.find((item) => item.id === pacienteId);
-
-    const confirmar = window.confirm(
-      `Tem certeza que deseja desvincular ${paciente?.nome ?? "este paciente"} deste técnico?`,
-    );
-
-    if (!confirmar) {
-      return;
-    }
-
-    desvincularTecnicoPaciente(visualizando.id, pacienteId);
-
-    setIdsPacientesVinculados(listarPacientesDoTecnico(visualizando.id));
-  };
 
   /* =========================
      EXCLUIR
@@ -766,7 +710,6 @@ function TecnicosPage() {
           onMouseDown={(evento) => {
             if (evento.target === evento.currentTarget) {
               setVisualizando(null);
-              setAbrirVinculo(false);
             }
           }}
         >
@@ -784,7 +727,6 @@ function TecnicosPage() {
                 type="button"
                 onClick={() => {
                   setVisualizando(null);
-                  setAbrirVinculo(false);
                 }}
                 className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Fechar"
@@ -829,135 +771,42 @@ function TecnicosPage() {
               {/* PACIENTES VINCULADOS */}
 
               <section className="border-t border-border pt-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-foreground">Pacientes vinculados</h4>
+                <div className="mb-4">
+                  <h4 className="text-sm font-semibold text-foreground">Pacientes vinculados</h4>
 
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {pacientesVinculados.length === 0
-                        ? "Nenhum paciente vinculado"
-                        : pacientesVinculados.length === 1
-                          ? "1 paciente vinculado"
-                          : `${pacientesVinculados.length} pacientes vinculados`}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setAbrirVinculo(!abrirVinculo)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-primary/30 px-3 py-2 text-sm font-semibold text-primary transition hover:bg-accent"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    Vincular paciente
-                  </button>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {pacientesVinculados.length === 0
+                      ? "Nenhum paciente vinculado"
+                      : pacientesVinculados.length === 1
+                        ? "1 paciente vinculado"
+                        : `${pacientesVinculados.length} pacientes vinculados`}
+                  </p>
                 </div>
 
-                {pacientesVinculados.length > 0 && (
+                {pacientesVinculados.length > 0 ? (
                   <div className="overflow-hidden rounded-lg border border-border">
                     {pacientesVinculados.map((paciente) => (
                       <div
                         key={paciente.id}
-                        className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-0"
+                        className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0"
                       >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
-                            <Users className="h-4 w-4" />
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-foreground">{paciente.nome}</p>
-
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              CPF {paciente.cpf || "não informado"}
-                            </p>
-                          </div>
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                          <Users className="h-4 w-4" />
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => desvincularPaciente(paciente.id)}
-                          title="Desvincular paciente"
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <Unlink className="h-3.5 w-3.5" />
-                          Desvincular
-                        </button>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{paciente.nome}</p>
+
+                          <p className="mt-0.5 text-xs text-muted-foreground">CPF {paciente.cpf || "não informado"}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
-                )}
+                ) : (
+                  <div className="rounded-lg border border-dashed border-border px-4 py-5 text-center">
+                    <Users className="mx-auto mb-2 h-5 w-5 text-muted-foreground/60" />
 
-                {/* ESCOLHER PACIENTE */}
-
-                {abrirVinculo && (
-                  <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Vincular paciente</p>
-
-                        <p className="mt-0.5 text-xs text-muted-foreground">Selecione um paciente cadastrado.</p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAbrirVinculo(false);
-                          setBuscaPaciente("");
-                        }}
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        aria-label="Fechar seleção"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="relative mb-3">
-                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-
-                      <input
-                        type="search"
-                        value={buscaPaciente}
-                        onChange={(evento) => setBuscaPaciente(evento.target.value)}
-                        placeholder="Buscar paciente por nome ou CPF"
-                        className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
-                      />
-                    </div>
-
-                    {pacientesDisponiveis.length > 0 ? (
-                      <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-card">
-                        {pacientesDisponiveis.map((paciente) => (
-                          <div
-                            key={paciente.id}
-                            className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 last:border-0"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-foreground">{paciente.nome}</p>
-
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                {paciente.cpf}
-                                {paciente.status ? ` • ${paciente.status}` : ""}
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => vincularPaciente(paciente.id)}
-                              className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
-                            >
-                              Vincular
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="rounded-lg border border-dashed border-border bg-card px-4 py-6 text-center">
-                        <p className="text-sm font-medium text-foreground">Nenhum paciente disponível</p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Todos os pacientes já estão vinculados ou nenhum corresponde à busca.
-                        </p>
-                      </div>
-                    )}
+                    <p className="text-sm text-muted-foreground">Nenhum paciente vinculado a este técnico.</p>
                   </div>
                 )}
               </section>
@@ -976,7 +825,6 @@ function TecnicosPage() {
                 type="button"
                 onClick={() => {
                   setVisualizando(null);
-                  setAbrirVinculo(false);
                 }}
                 className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
               >
