@@ -52,7 +52,7 @@ type Erros = Partial<Record<keyof Form, string>>;
 const inputClass =
   "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
-function Campo({ label, erro, children }: { label: string; erro?: string; children: React.ReactNode }) {
+function Campo({ label, erro, children }: { label: string; erro?: string | undefined; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
       <label className="text-sm font-medium text-foreground">{label}</label>

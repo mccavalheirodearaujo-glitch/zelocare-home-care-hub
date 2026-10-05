@@ -47,9 +47,9 @@ function HomePage() {
     const aniversariantes = [...tecnicos]
       .filter((tecnico) => tecnico.nascimento)
       .sort((a, b) => {
-        const [diaA, mesA] = a.nascimento.split("/").map(Number);
+        const [diaA = 1, mesA = 1] = a.nascimento.split("/").map(Number);
 
-        const [diaB, mesB] = b.nascimento.split("/").map(Number);
+        const [diaB = 1, mesB = 1] = b.nascimento.split("/").map(Number);
 
         const aniversarioA = proximaDataAniversario(diaA, mesA, hoje);
 
