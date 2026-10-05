@@ -121,10 +121,6 @@ function validar(form: Form): Erros {
     erros.telefoneResponsavel = "Telefone deve estar no formato (00) 00000-0000.";
   }
 
-  if (!form.assinatura) {
-    erros.assinatura = "A assinatura do responsável é obrigatória.";
-  }
-
   return erros;
 }
 
@@ -160,13 +156,9 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   const editando = Boolean(pacienteId);
 
   const [form, setForm] = useState<Form>(vazio);
-
   const [erros, setErros] = useState<Erros>({});
-
   const [sucesso, setSucesso] = useState(false);
-
   const [carregado, setCarregado] = useState(!pacienteId);
-
   const [naoEncontrado, setNaoEncontrado] = useState(false);
 
   /* =========================
@@ -175,18 +167,8 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
 
-  /*
-    Estes são os vínculos que já estavam
-    salvos quando entramos na edição.
-  */
   const [tecnicosOriginais, setTecnicosOriginais] = useState<string[]>([]);
 
-  /*
-    Estes são os vínculos que a pessoa
-    está alterando na tela.
-
-    Eles NÃO são salvos imediatamente.
-  */
   const [tecnicosSelecionados, setTecnicosSelecionados] = useState<string[]>([]);
 
   const [mostrandoTecnicos, setMostrandoTecnicos] = useState(false);
@@ -217,7 +199,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
     const idsVinculados = listarTecnicosDoPaciente(pacienteId);
 
     setTecnicosOriginais(idsVinculados);
-
     setTecnicosSelecionados(idsVinculados);
 
     setCarregado(true);
@@ -244,7 +225,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
   /* =========================
      VÍNCULOS NA TELA
-     AINDA NÃO SALVA
   ========================= */
 
   const tecnicosVinculados = useMemo(() => {
@@ -294,16 +274,8 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   ========================= */
 
   const salvarVinculos = (idPaciente: string) => {
-    /*
-      Técnicos que foram adicionados
-      durante esta edição.
-    */
     const adicionados = tecnicosSelecionados.filter((id) => !tecnicosOriginais.includes(id));
 
-    /*
-      Técnicos que existiam antes,
-      mas foram removidos na edição.
-    */
     const removidos = tecnicosOriginais.filter((id) => !tecnicosSelecionados.includes(id));
 
     adicionados.forEach((tecnicoId) => {
@@ -335,16 +307,12 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
         id: pacienteId,
       });
 
-      /*
-        Só AGORA os vínculos são
-        realmente alterados.
-      */
       salvarVinculos(pacienteId);
+
+      definirMensagemPacientes("Paciente atualizado com sucesso");
 
       void navigate({
         to: "/pacientes",
-      }).then(() => {
-        definirMensagemPacientes("Paciente atualizado com sucesso");
       });
 
       return;
@@ -356,13 +324,11 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
     setSucesso(true);
 
-    setTimeout(
-      () =>
-        navigate({
-          to: "/pacientes",
-        }),
-      1200,
-    );
+    setTimeout(() => {
+      void navigate({
+        to: "/pacientes",
+      });
+    }, 1200);
   };
 
   /* =========================
@@ -370,12 +336,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   ========================= */
 
   const cancelar = () => {
-    /*
-      Como nenhum vínculo foi gravado
-      ainda, cancelar simplesmente sai
-      da edição.
-    */
-    navigate({
+    void navigate({
       to: "/pacientes",
     });
   };
@@ -392,7 +353,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
         <button
           type="button"
           onClick={() =>
-            navigate({
+            void navigate({
               to: "/pacientes",
             })
           }
@@ -519,7 +480,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             <Campo label="Tipo de Atendimento">
               <select className={inputClass} value={form.tipoAtendimento} onChange={set("tipoAtendimento")}>
                 <option>Particular</option>
-
                 <option>Processo Judicial</option>
               </select>
             </Campo>
@@ -527,11 +487,8 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             <Campo label="Status do Paciente">
               <select className={inputClass} value={form.status} onChange={set("status")}>
                 <option>Ativo</option>
-
                 <option>Internado</option>
-
                 <option>Óbito</option>
-
                 <option>Suspenso</option>
               </select>
             </Campo>
@@ -556,15 +513,16 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             </Campo>
 
             <div className="md:col-span-2">
-              <Campo label="Assinatura do Responsável" erro={erros.assinatura}>
+              <Campo label="Assinatura do Responsável">
                 <SignaturePad value={form.assinatura} onChange={(valor) => atualizar("assinatura", valor)} />
               </Campo>
+
+              <p className="mt-2 text-xs text-muted-foreground">A assinatura é opcional.</p>
             </div>
           </div>
         </section>
 
-        {/* TÉCNICOS VINCULADOS
-            SÓ APARECE NA EDIÇÃO */}
+        {/* TÉCNICOS VINCULADOS */}
 
         {editando && (
           <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
@@ -586,8 +544,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                 Vincular técnico
               </button>
             </div>
-
-            {/* TÉCNICOS JÁ SELECIONADOS */}
 
             {tecnicosVinculados.length > 0 ? (
               <div className="overflow-hidden rounded-xl border border-border">
@@ -631,8 +587,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
               </div>
             )}
 
-            {/* SELETOR */}
-
             {mostrandoTecnicos && (
               <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
                 <div className="mb-3 flex items-start justify-between gap-3">
@@ -648,7 +602,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                     type="button"
                     onClick={() => {
                       setMostrandoTecnicos(false);
-
                       setBuscaTecnico("");
                     }}
                     className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
@@ -711,8 +664,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             )}
           </section>
         )}
-
-        {/* SUCESSO */}
 
         {sucesso && (
           <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
