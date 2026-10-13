@@ -8,7 +8,9 @@ import {
   atualizarPaciente,
   buscarPaciente,
   definirMensagemPacientes,
-  salvarPaciente,
+  salvarPacienteFirestore,
+  atualizarPacienteFirestore,
+  buscarPacienteFirestore,
   mascaraCPF,
   mascaraCEP,
   mascaraTelefone,
@@ -158,6 +160,8 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   const [form, setForm] = useState<Form>(vazio);
   const [erros, setErros] = useState<Erros>({});
   const [sucesso, setSucesso] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erroFirebase, setErroFirebase] = useState("");
   const [carregado, setCarregado] = useState(!pacienteId);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
 
@@ -180,28 +184,50 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   ========================= */
 
   useEffect(() => {
+    let ativo = true;
     setTecnicos(listarTecnicos());
 
     if (!pacienteId) {
-      return;
-    }
-
-    const paciente = buscarPaciente(pacienteId);
-
-    if (!paciente) {
-      setNaoEncontrado(true);
       setCarregado(true);
-      return;
+      return () => {
+        ativo = false;
+      };
     }
 
-    setForm(pacienteParaForm(paciente));
+    setCarregado(false);
+    setNaoEncontrado(false);
+    setErroFirebase("");
 
-    const idsVinculados = listarTecnicosDoPaciente(pacienteId);
+    const carregarPaciente = async () => {
+      try {
+        // Os pacientes antigos continuam sendo encontrados no localStorage.
+        let paciente = buscarPaciente(pacienteId);
+        if (!paciente) {
+          paciente = await buscarPacienteFirestore(pacienteId);
+        }
+        if (!ativo) return;
+        if (!paciente) {
+          setNaoEncontrado(true);
+          return;
+        }
 
-    setTecnicosOriginais(idsVinculados);
-    setTecnicosSelecionados(idsVinculados);
+        setForm(pacienteParaForm(paciente));
+        const idsVinculados = listarTecnicosDoPaciente(pacienteId);
+        setTecnicosOriginais(idsVinculados);
+        setTecnicosSelecionados(idsVinculados);
+      } catch (erro) {
+        if (!ativo) return;
+        console.error("Erro ao carregar paciente:", erro);
+        setErroFirebase("Não foi possível carregar o paciente. Tente novamente.");
+      } finally {
+        if (ativo) setCarregado(true);
+      }
+    };
 
-    setCarregado(true);
+    void carregarPaciente();
+    return () => {
+      ativo = false;
+    };
   }, [pacienteId]);
 
   /* =========================
@@ -291,44 +317,47 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
      SALVAR FORMULÁRIO
   ========================= */
 
-  const enviar = (evento: React.FormEvent) => {
+  const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault();
+    if (salvando) return;
 
+    setErroFirebase("");
     const novosErros = validar(form);
-
     if (Object.keys(novosErros).length > 0) {
       setErros(novosErros);
       return;
     }
 
-    if (pacienteId) {
-      atualizarPaciente({
-        ...form,
-        id: pacienteId,
-      });
+    setSalvando(true);
+    try {
+      if (pacienteId) {
+        const pacienteAtualizado: Paciente = { ...form, id: pacienteId };
 
-      salvarVinculos(pacienteId);
+        // IDs antigos (fictícios ou localStorage) permanecem locais.
+        // IDs criados pelo Firestore também são atualizados na nuvem.
+        if (!pacienteId.startsWith("f") && !pacienteId.startsWith("p-")) {
+          await atualizarPacienteFirestore(pacienteAtualizado);
+        }
+        atualizarPaciente(pacienteAtualizado);
+        salvarVinculos(pacienteId);
+        definirMensagemPacientes("Paciente atualizado com sucesso");
+        await navigate({ to: "/pacientes" });
+        return;
+      }
 
-      definirMensagemPacientes("Paciente atualizado com sucesso");
-
-      void navigate({
-        to: "/pacientes",
-      });
-
-      return;
+      // Só confirma o cadastro depois da gravação no Firestore.
+      const novo = await salvarPacienteFirestore({ ...form });
+      // Cópia local temporária para a listagem atual, ainda baseada no localStorage.
+      atualizarPaciente(novo);
+      setSucesso(true);
+      definirMensagemPacientes("Paciente cadastrado com sucesso");
+      await navigate({ to: "/pacientes" });
+    } catch (erro) {
+      console.error("Erro ao salvar paciente:", erro);
+      setErroFirebase("Não foi possível concluir o salvamento. Verifique sua conexão e tente novamente.");
+    } finally {
+      setSalvando(false);
     }
-
-    salvarPaciente({
-      ...form,
-    });
-
-    setSucesso(true);
-
-    setTimeout(() => {
-      void navigate({
-        to: "/pacientes",
-      });
-    }, 1200);
   };
 
   /* =========================
@@ -343,6 +372,10 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
   if (!carregado) {
     return null;
+  }
+
+  if (erroFirebase && !carregado) {
+    return <p className="text-sm text-destructive">{erroFirebase}</p>;
   }
 
   if (naoEncontrado) {
@@ -665,6 +698,12 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
           </section>
         )}
 
+        {erroFirebase && (
+          <div role="alert" className="rounded-lg border border-destructive/30 px-4 py-3 text-sm text-destructive">
+            {erroFirebase}
+          </div>
+        )}
+
         {sucesso && (
           <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
             Paciente cadastrado com sucesso
@@ -677,6 +716,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
           <button
             type="button"
             onClick={cancelar}
+            disabled={salvando}
             className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             Cancelar
@@ -685,6 +725,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
           {!editando && (
             <button
               type="button"
+              disabled={salvando}
               onClick={() => {
                 setForm(vazio);
                 setErros({});
@@ -698,9 +739,10 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
           <button
             type="submit"
+            disabled={salvando}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
-            {editando ? "Salvar alterações" : "Salvar"}
+            {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Salvar"}
           </button>
         </div>
       </form>
