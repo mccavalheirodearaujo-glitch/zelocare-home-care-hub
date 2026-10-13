@@ -20,8 +20,9 @@ import {
 
 import {
   listarPacientes,
-  pacientesFicticios,
+  listarPacientesFirestore,
   excluirPaciente,
+  excluirPacienteFirestore,
   consumirMensagemPacientes,
   type Paciente,
 } from "@/lib/pacientes";
@@ -59,7 +60,10 @@ export const Route = createFileRoute("/_dashboard/pacientes/")({
 });
 
 function PacientesPage() {
-  const [pacientes, setPacientes] = useState<Paciente[]>(pacientesFicticios);
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [carregandoPacientes, setCarregandoPacientes] = useState(true);
+  const [erroFirestore, setErroFirestore] = useState("");
+  const [excluindo, setExcluindo] = useState(false);
 
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
 
@@ -74,19 +78,52 @@ function PacientesPage() {
   const [idsTecnicosVinculados, setIdsTecnicosVinculados] = useState<string[]>([]);
 
   useEffect(() => {
+    let ativo = true;
+
+    // Exibe os registros locais e fictícios enquanto busca os registros da nuvem.
     setPacientes(listarPacientes());
     setTecnicos(listarTecnicos());
     setMensagem(consumirMensagemPacientes());
 
+    const carregar = async () => {
+      setCarregandoPacientes(true);
+      setErroFirestore("");
+
+      try {
+        const daNuvem = await listarPacientesFirestore();
+        if (!ativo) return;
+
+        // O Firestore é a fonte principal quando há IDs repetidos.
+        // Os registros antigos e fictícios continuam disponíveis para a demonstração.
+        const idsDaNuvem = new Set(daNuvem.map((paciente) => paciente.id));
+        const somenteLocais = listarPacientes().filter((paciente) => !idsDaNuvem.has(paciente.id));
+
+        setPacientes([...daNuvem, ...somenteLocais]);
+      } catch (erro) {
+        console.error("Erro ao carregar pacientes do Firestore:", erro);
+        if (ativo) {
+          setErroFirestore(
+            "Não foi possível carregar os pacientes do Firebase. A lista está mostrando apenas os dados deste navegador.",
+          );
+        }
+      } finally {
+        if (ativo) setCarregandoPacientes(false);
+      }
+    };
+
+    void carregar();
+
     const receberMensagem = (evento: Event) => {
       const mensagemEvento = (evento as CustomEvent<string>).detail;
-
       setMensagem(mensagemEvento);
     };
 
     window.addEventListener("zelocare:pacientes-mensagem", receberMensagem);
 
-    return () => window.removeEventListener("zelocare:pacientes-mensagem", receberMensagem);
+    return () => {
+      ativo = false;
+      window.removeEventListener("zelocare:pacientes-mensagem", receberMensagem);
+    };
   }, []);
 
   /* =========================
@@ -127,20 +164,31 @@ function PacientesPage() {
      EXCLUSÃO
   ========================= */
 
-  const confirmarExclusao = () => {
-    if (!confirmando) {
-      return;
+  const confirmarExclusao = async () => {
+    if (!confirmando || excluindo) return;
+
+    const id = confirmando.id;
+    setExcluindo(true);
+    setErroFirestore("");
+
+    try {
+      // Pacientes fictícios (f1...) e cadastros locais antigos (p-...)
+      // não devem ser enviados para exclusão no Firestore.
+      if (!id.startsWith("f") && !id.startsWith("p-")) {
+        await excluirPacienteFirestore(id);
+      }
+
+      // Remove também a cópia local, quando existir.
+      excluirPaciente(id);
+      setPacientes((atuais) => atuais.filter((paciente) => paciente.id !== id));
+      setConfirmando(null);
+      setMensagem("Paciente excluído com sucesso.");
+    } catch (erro) {
+      console.error("Erro ao excluir paciente:", erro);
+      setErroFirestore("Não foi possível excluir o paciente no Firebase. Nenhum dado foi removido da lista.");
+    } finally {
+      setExcluindo(false);
     }
-
-    excluirPaciente(confirmando.id);
-
-    setPacientes(listarPacientes());
-
-    setConfirmando(null);
-
-    setMensagem("Paciente excluído com sucesso.");
-
-    setTimeout(() => setMensagem(""), 3000);
   };
 
   /* =========================
@@ -812,6 +860,19 @@ function PacientesPage() {
         </div>
       )}
 
+      {carregandoPacientes && (
+        <p className="text-sm text-muted-foreground">Sincronizando pacientes com o Firebase...</p>
+      )}
+
+      {erroFirestore && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-card px-4 py-3 text-sm text-destructive"
+        >
+          {erroFirestore}
+        </div>
+      )}
+
       {/* BUSCA */}
 
       <div className="relative max-w-xl">
@@ -1129,17 +1190,19 @@ function PacientesPage() {
               <button
                 type="button"
                 onClick={() => setConfirmando(null)}
-                className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                disabled={excluindo}
+                className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Cancelar
               </button>
 
               <button
                 type="button"
-                onClick={confirmarExclusao}
-                className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90"
+                onClick={() => void confirmarExclusao()}
+                disabled={excluindo}
+                className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-50"
               >
-                Excluir
+                {excluindo ? "Excluindo..." : "Excluir"}
               </button>
             </div>
           </div>
