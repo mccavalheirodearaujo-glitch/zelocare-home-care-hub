@@ -1,3 +1,196 @@
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+export type Tecnico = {
+  id: string;
+
+  // Dados pessoais
+  nome: string;
+  nascimento: string;
+  cpf: string;
+  celular: string;
+  coren: string;
+
+  // Endereço
+  cep: string;
+  endereco: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  estado: string;
+
+  // Acesso ao sistema
+  usuario: string;
+  senha: string;
+};
+
+/*
+  Relação entre técnicos e pacientes.
+
+  Um técnico pode atender vários pacientes
+  e um paciente pode possuir vários técnicos.
+*/
+export type VinculoTecnicoPaciente = {
+  id: string;
+  tecnicoId: string;
+  pacienteId: string;
+};
+
+type TecnicoLegado = Partial<Tecnico> & {
+  id: string;
+  nome: string;
+  email?: string;
+};
+
+const CHAVE = "zelocare:tecnicos";
+const EXCLUIDOS = "zelocare:tecnicos-excluidos";
+const MENSAGEM = "zelocare:tecnicos-mensagem";
+const CHAVE_VINCULOS = "zelocare:vinculos-tecnico-paciente";
+
+/*
+  Técnicos usados inicialmente para demonstração.
+
+  Os dados abaixo são fictícios.
+*/
+export const tecnicosFicticios: Tecnico[] = [
+  {
+    id: "t1",
+    nome: "Carla Nogueira",
+    nascimento: "14/02/1988",
+    cpf: "123.456.789-01",
+    celular: "(53) 99911-2233",
+    coren: "COREN-RS 123456",
+    cep: "96400-000",
+    endereco: "Rua General Neto",
+    numero: "245",
+    complemento: "",
+    bairro: "Centro",
+    cidade: "Bagé",
+    estado: "RS",
+    usuario: "carla.nogueira",
+    senha: "zelocare123",
+  },
+  {
+    id: "t2",
+    nome: "Rafael Souza",
+    nascimento: "21/06/1991",
+    cpf: "234.567.890-12",
+    celular: "(53) 99922-3344",
+    coren: "COREN-RS 234567",
+    cep: "96400-000",
+    endereco: "Rua Bento Gonçalves",
+    numero: "410",
+    complemento: "",
+    bairro: "Centro",
+    cidade: "Bagé",
+    estado: "RS",
+    usuario: "rafael.souza",
+    senha: "zelocare123",
+  },
+  {
+    id: "t3",
+    nome: "Juliana Freitas",
+    nascimento: "08/10/1985",
+    cpf: "345.678.901-23",
+    celular: "(53) 99933-4455",
+    coren: "COREN-RS 345678",
+    cep: "96400-000",
+    endereco: "Avenida Sete de Setembro",
+    numero: "780",
+    complemento: "",
+    bairro: "Centro",
+    cidade: "Bagé",
+    estado: "RS",
+    usuario: "juliana.freitas",
+    senha: "zelocare123",
+  },
+  {
+    id: "t4",
+    nome: "Paulo Mendes",
+    nascimento: "19/03/1990",
+    cpf: "456.789.012-34",
+    celular: "(53) 99944-5566",
+    coren: "COREN-RS 456789",
+    cep: "96400-000",
+    endereco: "Rua Marechal Floriano",
+    numero: "320",
+    complemento: "",
+    bairro: "Centro",
+    cidade: "Bagé",
+    estado: "RS",
+    usuario: "paulo.mendes",
+    senha: "zelocare123",
+  },
+  {
+    id: "t5",
+    nome: "Fernanda Rocha",
+    nascimento: "27/11/1987",
+    cpf: "567.890.123-45",
+    celular: "(53) 99955-6677",
+    coren: "COREN-RS 567890",
+    cep: "96400-000",
+    endereco: "Rua Barão do Triunfo",
+    numero: "615",
+    complemento: "",
+    bairro: "Centro",
+    cidade: "Bagé",
+    estado: "RS",
+    usuario: "fernanda.rocha",
+    senha: "zelocare123",
+  },
+];
+
+function ler(chave: string): any[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    return JSON.parse(window.localStorage.getItem(chave) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function gerarUsuario(nome: string) {
+  return nome
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, ".");
+}
+
+/*
+  Permite que técnicos cadastrados na versão antiga
+  continuem funcionando mesmo sem os novos campos.
+*/
+function normalizar(tecnico: TecnicoLegado): Tecnico {
+  const usuarioLegado = tecnico.email?.split("@")[0] ?? gerarUsuario(tecnico.nome);
+
+  return {
+    id: tecnico.id,
+    nome: tecnico.nome ?? "",
+    nascimento: tecnico.nascimento ?? "",
+    cpf: tecnico.cpf ?? "",
+    celular: tecnico.celular ?? "",
+    coren: tecnico.coren ?? "",
+
+    cep: tecnico.cep ?? "",
+    endereco: tecnico.endereco ?? "",
+    numero: tecnico.numero ?? "",
+    complemento: tecnico.complemento ?? "",
+    bairro: tecnico.bairro ?? "",
+    cidade: tecnico.cidade ?? "",
+    estado: tecnico.estado ?? "",
+
+    usuario: tecnico.usuario ?? usuarioLegado,
+
+    senha: tecnico.senha ?? "zelocare123",
+  };
+}
+
 function salvos(): Tecnico[] {
   return (ler(CHAVE) as TecnicoLegado[]).map(normalizar);
 }
