@@ -7,6 +7,7 @@ import { SignaturePad } from "@/components/SignaturePad";
 import {
   atualizarPaciente,
   buscarPaciente,
+  pacientesFicticios,
   definirMensagemPacientes,
   salvarPacienteFirestore,
   atualizarPacienteFirestore,
@@ -164,6 +165,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   const [erroFirebase, setErroFirebase] = useState("");
   const [carregado, setCarregado] = useState(!pacienteId);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
+  const [pacienteNaNuvem, setPacienteNaNuvem] = useState(false);
 
   /* =========================
      TÉCNICOS
@@ -200,12 +202,22 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
     const carregarPaciente = async () => {
       try {
-        // Os pacientes antigos continuam sendo encontrados no localStorage.
-        let paciente = buscarPaciente(pacienteId);
-        if (!paciente) {
+        // Pacientes de demonstração e IDs locais antigos não dependem da nuvem.
+        const ehFicticio = pacientesFicticios.some((p) => p.id === pacienteId);
+        const ehLegadoLocal = pacienteId.startsWith("p-");
+        let paciente: Paciente | undefined;
+        let encontradoNaNuvem = false;
+
+        if (ehFicticio || ehLegadoLocal) {
+          paciente = buscarPaciente(pacienteId);
+        } else {
+          // Para IDs do Firestore, a nuvem é a fonte principal.
+          // Erros de conexão não são tratados como ausência de cadastro.
           paciente = await buscarPacienteFirestore(pacienteId);
+          encontradoNaNuvem = Boolean(paciente);
         }
         if (!ativo) return;
+        setPacienteNaNuvem(encontradoNaNuvem);
         if (!paciente) {
           setNaoEncontrado(true);
           return;
@@ -333,9 +345,8 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
       if (pacienteId) {
         const pacienteAtualizado: Paciente = { ...form, id: pacienteId };
 
-        // IDs antigos (fictícios ou localStorage) permanecem locais.
-        // IDs criados pelo Firestore também são atualizados na nuvem.
-        if (!pacienteId.startsWith("f") && !pacienteId.startsWith("p-")) {
+        if (pacienteNaNuvem) {
+          // Aguarda a confirmação do Firestore antes de atualizar a cópia local.
           await atualizarPacienteFirestore(pacienteAtualizado);
         }
         atualizarPaciente(pacienteAtualizado);
@@ -347,7 +358,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
       // Só confirma o cadastro depois da gravação no Firestore.
       const novo = await salvarPacienteFirestore({ ...form });
-      // Cópia local temporária para a listagem atual, ainda baseada no localStorage.
+      // Cópia local temporária para preservar o comportamento das outras telas.
       atualizarPaciente(novo);
       setSucesso(true);
       definirMensagemPacientes("Paciente cadastrado com sucesso");
@@ -374,8 +385,21 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
     return null;
   }
 
-  if (erroFirebase && !carregado) {
-    return <p className="text-sm text-destructive">{erroFirebase}</p>;
+  if (editando && erroFirebase && !naoEncontrado) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-4">
+        <p role="alert" className="text-sm text-destructive">
+          {erroFirebase}
+        </p>
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/pacientes" })}
+          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+        >
+          Voltar para Pacientes
+        </button>
+      </div>
+    );
   }
 
   if (naoEncontrado) {
