@@ -21,13 +21,15 @@ import {
 import {
   consumirMensagemTecnicos,
   excluirTecnico,
+  excluirTecnicoFirestore,
   listarTecnicos,
+  listarTecnicosFirestore,
   tecnicosFicticios,
   listarPacientesDoTecnico,
   type Tecnico,
 } from "@/lib/tecnicos";
 
-import { listarPacientes, type Paciente } from "@/lib/pacientes";
+import { listarPacientes, listarPacientesFirestore, type Paciente } from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/tecnicos/")({
   head: () => ({
@@ -54,6 +56,9 @@ function TecnicosPage() {
   const [tecnicos, setTecnicos] = useState<Tecnico[]>(tecnicosFicticios);
 
   const [confirmando, setConfirmando] = useState<Tecnico | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erroDados, setErroDados] = useState("");
 
   const [visualizando, setVisualizando] = useState<Tecnico | null>(null);
 
@@ -66,10 +71,40 @@ function TecnicosPage() {
   const [idsPacientesVinculados, setIdsPacientesVinculados] = useState<string[]>([]);
 
   useEffect(() => {
-    setTecnicos(listarTecnicos());
-    setPacientes(listarPacientes());
+    let ativo = true;
     setMensagem(consumirMensagemTecnicos());
+    setCarregando(true);
+
+    const carregar = async () => {
+      const locais = listarTecnicos();
+      const pacientesLocais = listarPacientes();
+      try {
+        const [nuvem, pacientesNuvem] = await Promise.all([listarTecnicosFirestore(), listarPacientesFirestore()]);
+        if (!ativo) return;
+        // O Firestore prevalece sobre cópias locais com o mesmo ID.
+        const mapa = new Map(locais.map((item) => [item.id, item]));
+        nuvem.forEach((item) => mapa.set(item.id, item));
+        setTecnicos(Array.from(mapa.values()));
+        const mapaPacientes = new Map(pacientesLocais.map((item) => [item.id, item]));
+        pacientesNuvem.forEach((item) => mapaPacientes.set(item.id, item));
+        setPacientes(Array.from(mapaPacientes.values()));
+      } catch (erro) {
+        console.error("Erro ao carregar técnicos do Firebase:", erro);
+        if (!ativo) return;
+        setTecnicos(locais);
+        setPacientes(pacientesLocais);
+        setErroDados("Não foi possível consultar os dados do Firebase. A lista pode estar incompleta.");
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    };
+    void carregar();
+    return () => {
+      ativo = false;
+    };
   }, []);
+
+  const ehTecnicoLocal = (id: string) => id.startsWith("t-") || tecnicosFicticios.some((item) => item.id === id);
 
   /* =========================
      BUSCA DE TÉCNICOS
@@ -113,18 +148,28 @@ function TecnicosPage() {
      EXCLUIR
   ========================= */
 
-  const excluir = () => {
-    if (!confirmando) {
-      return;
+  const excluir = async () => {
+    if (!confirmando || excluindo) return;
+    setExcluindo(true);
+    setErroDados("");
+    try {
+      const id = confirmando.id;
+      if (ehTecnicoLocal(id)) {
+        excluirTecnico(id);
+      } else {
+        // Primeiro confirma a exclusão na nuvem; só depois remove a cópia local.
+        await excluirTecnicoFirestore(id);
+        excluirTecnico(id);
+      }
+      setTecnicos((atuais) => atuais.filter((item) => item.id !== id));
+      setConfirmando(null);
+      setMensagem("Técnico excluído com sucesso.");
+    } catch (erro) {
+      console.error("Erro ao excluir técnico:", erro);
+      setErroDados("Não foi possível excluir o técnico. Tente novamente.");
+    } finally {
+      setExcluindo(false);
     }
-
-    excluirTecnico(confirmando.id);
-
-    setTecnicos(listarTecnicos());
-
-    setConfirmando(null);
-
-    setMensagem("Técnico excluído com sucesso.");
   };
 
   /* =========================
@@ -598,6 +643,14 @@ function TecnicosPage() {
         </div>
       )}
 
+      {erroDados && (
+        <div role="alert" className="rounded-lg border border-destructive/30 px-4 py-3 text-sm text-destructive">
+          {erroDados}
+        </div>
+      )}
+
+      {carregando && <p className="text-sm text-muted-foreground">Carregando técnicos...</p>}
+
       {/* PESQUISA */}
 
       <div className="relative max-w-xl">
@@ -864,6 +917,7 @@ function TecnicosPage() {
               <button
                 type="button"
                 onClick={() => setConfirmando(null)}
+                disabled={excluindo}
                 className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
               >
                 Cancelar
@@ -871,10 +925,11 @@ function TecnicosPage() {
 
               <button
                 type="button"
-                onClick={excluir}
+                onClick={() => void excluir()}
+                disabled={excluindo}
                 className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90"
               >
-                Excluir
+                {excluindo ? "Excluindo..." : "Excluir"}
               </button>
             </div>
           </div>
