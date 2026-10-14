@@ -6,9 +6,11 @@ import { dataNascimentoValida, mascaraData, listarPacientes, type Paciente } fro
 
 import {
   atualizarTecnico,
+  atualizarTecnicoFirestore,
   buscarTecnico,
+  buscarTecnicoFirestore,
   definirMensagemTecnicos,
-  salvarTecnico,
+  salvarTecnicoFirestore,
   listarPacientesDoTecnico,
   vincularTecnicoPaciente,
   desvincularTecnicoPaciente,
@@ -115,7 +117,9 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
   const [naoEncontrado, setNaoEncontrado] = useState(false);
 
-  const salvando = false;
+  const [salvando, setSalvando] = useState(false);
+  const [erroFirebase, setErroFirebase] = useState("");
+  const [carregando, setCarregando] = useState(Boolean(tecnicoId));
 
   const [alterado, setAlterado] = useState(false);
 
@@ -148,27 +152,38 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   ========================= */
 
   useEffect(() => {
-    if (!tecnicoId) {
-      return;
+    if (!tecnicoId) return;
+    let ativo = true;
+
+    async function carregar() {
+      setCarregando(true);
+      setErroFirebase("");
+      const local = buscarTecnico(tecnicoId!);
+      try {
+        const tecnico = local ?? (await buscarTecnicoFirestore(tecnicoId!));
+        if (!ativo) return;
+        if (!tecnico) {
+          setNaoEncontrado(true);
+          return;
+        }
+        const { id: _id, ...dados } = tecnico;
+        setForm({ ...dados, senha: "" });
+        const vinculados = listarPacientesDoTecnico(tecnicoId!);
+        setPacientesOriginais(vinculados);
+        setPacientesSelecionados(vinculados);
+        setAlterado(false);
+      } catch (erro) {
+        console.error("Erro ao carregar técnico:", erro);
+        if (ativo) setErroFirebase("Não foi possível carregar o técnico do Firebase.");
+      } finally {
+        if (ativo) setCarregando(false);
+      }
     }
 
-    const tecnico = buscarTecnico(tecnicoId);
-
-    if (!tecnico) {
-      setNaoEncontrado(true);
-      return;
-    }
-
-    const { id: _id, ...dados } = tecnico;
-
-    setForm(dados);
-
-    const vinculados = listarPacientesDoTecnico(tecnicoId);
-
-    setPacientesOriginais(vinculados);
-    setPacientesSelecionados(vinculados);
-
-    setAlterado(false);
+    void carregar();
+    return () => {
+      ativo = false;
+    };
   }, [tecnicoId]);
 
   /* =========================
@@ -379,7 +394,9 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
      SALVAR
   ========================= */
 
-  const enviar = (evento: React.FormEvent) => {
+  const enviar = async (evento: React.FormEvent) => {
+    if (salvando) return;
+    setErroFirebase("");
     evento.preventDefault();
 
     const novos: Erros = {};
@@ -439,47 +456,33 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
       return;
     }
 
-    /* =========================
-       EDITAR TÉCNICO
-    ========================= */
-
-    if (tecnicoId) {
-      atualizarTecnico({
-        ...form,
-        id: tecnicoId,
-      });
-
-      /*
-        SOMENTE AGORA os vínculos
-        são realmente alterados.
-      */
-
-      salvarVinculos(tecnicoId);
-
-      definirMensagemTecnicos("Técnico atualizado com sucesso");
-
+    setSalvando(true);
+    try {
+      if (tecnicoId) {
+        const tecnicoAtualizado = { ...form, id: tecnicoId, senha: "" };
+        if (buscarTecnico(tecnicoId)) {
+          // Registros antigos/fictícios continuam locais.
+          atualizarTecnico(tecnicoAtualizado);
+        } else {
+          await atualizarTecnicoFirestore(tecnicoAtualizado);
+        }
+        salvarVinculos(tecnicoId);
+        definirMensagemTecnicos("Técnico atualizado com sucesso");
+      } else {
+        // Cadastros novos são gravados no Firestore, sem senha.
+        await salvarTecnicoFirestore({ ...form, senha: "" });
+        definirMensagemTecnicos("Técnico cadastrado com sucesso");
+      }
       setAlterado(false);
-
-      void navigate({
-        to: "/tecnicos",
-      });
-
-      return;
+      void navigate({ to: "/tecnicos" });
+    } catch (erro) {
+      console.error("Erro ao salvar técnico no Firebase:", erro);
+      setErroFirebase(
+        "Não foi possível salvar o técnico. Confira sua conexão e as permissões do Firebase. Nenhum sucesso foi confirmado.",
+      );
+    } finally {
+      setSalvando(false);
     }
-
-    /* =========================
-       NOVO TÉCNICO
-    ========================= */
-
-    salvarTecnico(form);
-
-    definirMensagemTecnicos("Técnico cadastrado com sucesso");
-
-    setAlterado(false);
-
-    void navigate({
-      to: "/tecnicos",
-    });
   };
 
   /* =========================
@@ -499,6 +502,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
       to: "/tecnicos",
     });
   };
+
+  if (carregando) {
+    return <div className="text-sm text-muted-foreground">Carregando técnico...</div>;
+  }
 
   if (naoEncontrado) {
     return <div className="text-sm text-muted-foreground">Técnico não encontrado.</div>;
@@ -530,6 +537,11 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     <div className="mx-auto max-w-5xl space-y-6">
       <h2 className="text-xl font-bold text-foreground">{tecnicoId ? "Editar Técnico" : "Cadastro de Técnico"}</h2>
 
+      {erroFirebase && (
+        <div role="alert" className="rounded-lg border border-destructive/30 p-4 text-sm text-destructive">
+          {erroFirebase}
+        </div>
+      )}
       <form onSubmit={enviar} className="space-y-5" noValidate>
         {/* =====================
             DADOS DO TÉCNICO
@@ -856,7 +868,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
         <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-2 text-base font-semibold text-foreground">Acesso ao sistema</h3>
-          <p className="mb-5 text-xs text-muted-foreground">O usuário é apenas uma identificação. O acesso real é gerenciado pelo Firebase Authentication; cadastrar um técnico aqui não cria uma conta de login.</p>
+          <p className="mb-5 text-xs text-muted-foreground">
+            O usuário é apenas uma identificação. O acesso real é gerenciado pelo Firebase Authentication; cadastrar um
+            técnico aqui não cria uma conta de login.
+          </p>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {campo(
