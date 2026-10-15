@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { HeartPulse, Home, Users, Stethoscope, BedDouble, ClipboardList, LogOut, Menu, X } from "lucide-react";
+import { HeartPulse, Home, Stethoscope, BedDouble, ClipboardList, LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { auth } from "@/lib/firebase";
@@ -12,7 +12,6 @@ export const Route = createFileRoute("/_dashboard")({
 
 const menu = [
   { to: "/home", label: "Home", icon: Home },
-  { to: "/usuarios", label: "Usuários", icon: Users },
   { to: "/tecnicos", label: "Técnicos", icon: Stethoscope },
   { to: "/pacientes", label: "Pacientes", icon: BedDouble },
   { to: "/evolucoes", label: "Evoluções", icon: ClipboardList },
@@ -74,15 +73,28 @@ function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      {menuAberto && <div onClick={() => setMenuAberto(false)} className="fixed inset-0 z-30 bg-foreground/40 lg:hidden" />}
-      <aside id="menu-principal" className={`${menuAberto ? "flex" : "hidden"} fixed inset-y-0 left-0 z-40 w-64 shrink-0 flex-col overflow-y-auto bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-screen`}>
+      {menuAberto && (
+        <div onClick={() => setMenuAberto(false)} className="fixed inset-0 z-30 bg-foreground/40 lg:hidden" />
+      )}
+      <aside
+        id="menu-principal"
+        className={`${menuAberto ? "flex" : "hidden"} fixed inset-y-0 left-0 z-40 w-64 shrink-0 flex-col overflow-y-auto bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-screen`}
+      >
         <div className="flex items-center gap-3 px-6 py-6">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/15">
             <HeartPulse className="h-5 w-5" />
           </div>
 
           <span className="text-xl font-bold">ZeloCare</span>
-          <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} className="ml-auto text-primary-foreground lg:hidden"><X /></Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Fechar menu"
+            onClick={() => setMenuAberto(false)}
+            className="ml-auto text-primary-foreground lg:hidden"
+          >
+            <X />
+          </Button>
         </div>
 
         <nav className="flex-1 space-y-1 px-3">
@@ -112,7 +124,8 @@ function DashboardLayout() {
             </p>
           )}
 
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             type="button"
             onClick={sair}
             disabled={saindo}
@@ -127,7 +140,17 @@ function DashboardLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2">
-            <Button variant="ghost" size="icon" aria-label="Abrir menu" aria-controls="menu-principal" aria-expanded={menuAberto} onClick={() => setMenuAberto(true)} className="shrink-0 lg:hidden"><Menu /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Abrir menu"
+              aria-controls="menu-principal"
+              aria-expanded={menuAberto}
+              onClick={() => setMenuAberto(true)}
+              className="shrink-0 lg:hidden"
+            >
+              <Menu />
+            </Button>
             <h2 className="truncate text-base font-semibold text-foreground sm:text-lg">Olá, Maria Araújo!</h2>
           </div>
 
