@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep Firebase configuration and authentication unchanged during UI finalization; existing cloud and legacy browser records must remain intact.
+- Use the shared browser-safe ordering helpers for all named lists and evolution histories so cloud refreshes and legacy merges follow the same ordering rules.
+- Never seed or reinsert demonstration records; empty storage must produce empty lists.
+- Use responsive labeled tables for patient and technician lists so all fields and actions remain accessible without horizontal scrolling.
