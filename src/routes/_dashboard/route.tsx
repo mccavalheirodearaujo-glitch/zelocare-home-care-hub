@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { HeartPulse, Home, Users, Stethoscope, BedDouble, ClipboardList, LogOut } from "lucide-react";
+import { HeartPulse, Home, Users, Stethoscope, BedDouble, ClipboardList, LogOut, Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { auth } from "@/lib/firebase";
 
@@ -24,6 +25,7 @@ function DashboardLayout() {
   const [verificando, setVerificando] = useState(true);
   const [saindo, setSaindo] = useState(false);
   const [erroSaida, setErroSaida] = useState("");
+  const [menuAberto, setMenuAberto] = useState(false);
 
   useEffect(() => {
     const cancelarObservacao = onAuthStateChanged(
@@ -72,13 +74,15 @@ function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="flex w-64 flex-col bg-primary text-primary-foreground">
+      {menuAberto && <div onClick={() => setMenuAberto(false)} className="fixed inset-0 z-30 bg-foreground/40 lg:hidden" />}
+      <aside id="menu-principal" className={`${menuAberto ? "flex" : "hidden"} fixed inset-y-0 left-0 z-40 w-64 shrink-0 flex-col overflow-y-auto bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-screen`}>
         <div className="flex items-center gap-3 px-6 py-6">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/15">
             <HeartPulse className="h-5 w-5" />
           </div>
 
-          <span className="text-xl font-bold tracking-tight">ZeloCare</span>
+          <span className="text-xl font-bold">ZeloCare</span>
+          <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} className="ml-auto text-primary-foreground lg:hidden"><X /></Button>
         </div>
 
         <nav className="flex-1 space-y-1 px-3">
@@ -86,6 +90,7 @@ function DashboardLayout() {
             <Link
               key={to}
               to={to}
+              onClick={() => setMenuAberto(false)}
               activeProps={{
                 className: "bg-primary-foreground/20 font-semibold",
               }}
@@ -107,7 +112,7 @@ function DashboardLayout() {
             </p>
           )}
 
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={sair}
             disabled={saindo}
@@ -115,27 +120,30 @@ function DashboardLayout() {
           >
             <LogOut className="h-4 w-4" />
             {saindo ? "Saindo..." : "Sair"}
-          </button>
+          </Button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-border bg-card px-8 py-4">
-          <h2 className="text-lg font-semibold text-foreground">Olá, Maria Araújo!</h2>
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button variant="ghost" size="icon" aria-label="Abrir menu" aria-controls="menu-principal" aria-expanded={menuAberto} onClick={() => setMenuAberto(true)} className="shrink-0 lg:hidden"><Menu /></Button>
+            <h2 className="truncate text-base font-semibold text-foreground sm:text-lg">Olá, Maria Araújo!</h2>
+          </div>
 
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
               MA
             </div>
 
-            <div className="text-sm">
+            <div className="hidden text-sm sm:block">
               <p className="font-medium text-foreground">Maria Araújo</p>
               <p className="text-xs text-muted-foreground">Gestora</p>
             </div>
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-8">
+        <main className="dashboard-content min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
