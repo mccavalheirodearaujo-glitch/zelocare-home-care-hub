@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Eraser, Search, Unlink, UserPlus, Users, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { SignaturePad } from "@/components/SignaturePad";
 
 import {
   atualizarPaciente,
   buscarPaciente,
-  pacientesFicticios,
   definirMensagemPacientes,
   salvarPacienteFirestore,
   atualizarPacienteFirestore,
@@ -57,7 +57,7 @@ const inputClass =
 
 function Campo({ label, erro, children }: { label: string; erro?: string | undefined; children: React.ReactNode }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <label className="text-sm font-medium text-foreground">{label}</label>
 
       {children}
@@ -203,12 +203,12 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
     const carregarPaciente = async () => {
       try {
         // Pacientes de demonstração e IDs locais antigos não dependem da nuvem.
-        const ehFicticio = pacientesFicticios.some((p) => p.id === pacienteId);
+        const ehLocal = Boolean(buscarPaciente(pacienteId));
         const ehLegadoLocal = pacienteId.startsWith("p-");
         let paciente: Paciente | undefined;
         let encontradoNaNuvem = false;
 
-        if (ehFicticio || ehLegadoLocal) {
+        if (ehLocal || ehLegadoLocal) {
           paciente = buscarPaciente(pacienteId);
         } else {
           // Para IDs do Firestore, a nuvem é a fonte principal.
@@ -391,13 +391,13 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
         <p role="alert" className="text-sm text-destructive">
           {erroFirebase}
         </p>
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => void navigate({ to: "/pacientes" })}
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
         >
           Voltar para Pacientes
-        </button>
+        </Button>
       </div>
     );
   }
@@ -407,7 +407,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
       <div className="mx-auto max-w-4xl space-y-4">
         <h2 className="text-xl font-bold text-foreground">Paciente não encontrado</h2>
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() =>
             void navigate({
@@ -417,7 +417,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
         >
           Voltar para Pacientes
-        </button>
+        </Button>
       </div>
     );
   }
@@ -592,14 +592,14 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                 </p>
               </div>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setMostrandoTecnicos(!mostrandoTecnicos)}
                 className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-card px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-accent"
               >
                 <UserPlus className="h-4 w-4" />
                 Vincular técnico
-              </button>
+              </Button>
             </div>
 
             {tecnicosVinculados.length > 0 ? (
@@ -621,14 +621,14 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                       </div>
                     </div>
 
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => removerTecnico(tecnico.id)}
                       className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Unlink className="h-4 w-4" />
                       Desvincular
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -655,7 +655,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                     </p>
                   </div>
 
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => {
                       setMostrandoTecnicos(false);
@@ -665,7 +665,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                     aria-label="Fechar seleção"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="relative mb-3">
@@ -698,13 +698,13 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                           </p>
                         </div>
 
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => selecionarTecnico(tecnico.id)}
                           className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                         >
                           Vincular
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -736,18 +736,18 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
         {/* BOTÕES */}
 
-        <div className="flex justify-end gap-3">
-          <button
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="ghost"
             type="button"
             onClick={cancelar}
             disabled={salvando}
             className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             Cancelar
-          </button>
+          </Button>
 
           {!editando && (
-            <button
+            <Button variant="ghost"
               type="button"
               disabled={salvando}
               onClick={() => {
@@ -758,16 +758,16 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
             >
               <Eraser className="h-4 w-4" />
               Limpar
-            </button>
+            </Button>
           )}
 
-          <button
+          <Button variant="ghost"
             type="submit"
             disabled={salvando}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Salvar"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>
