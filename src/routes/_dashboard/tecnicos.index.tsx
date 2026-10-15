@@ -1,3 +1,5 @@
+import { combinarPorNome } from "@/lib/ordenacao";
+import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -24,7 +26,6 @@ import {
   excluirTecnicoFirestore,
   listarTecnicos,
   listarTecnicosFirestore,
-  tecnicosFicticios,
   listarPacientesDoTecnico,
   type Tecnico,
 } from "@/lib/tecnicos";
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/_dashboard/tecnicos/")({
 });
 
 function TecnicosPage() {
-  const [tecnicos, setTecnicos] = useState<Tecnico[]>(tecnicosFicticios);
+  const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
 
   const [confirmando, setConfirmando] = useState<Tecnico | null>(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -84,10 +85,10 @@ function TecnicosPage() {
         // O Firestore prevalece sobre cópias locais com o mesmo ID.
         const mapa = new Map(locais.map((item) => [item.id, item]));
         nuvem.forEach((item) => mapa.set(item.id, item));
-        setTecnicos(Array.from(mapa.values()));
+        setTecnicos(combinarPorNome([], Array.from(mapa.values())));
         const mapaPacientes = new Map(pacientesLocais.map((item) => [item.id, item]));
         pacientesNuvem.forEach((item) => mapaPacientes.set(item.id, item));
-        setPacientes(Array.from(mapaPacientes.values()));
+        setPacientes(combinarPorNome([], Array.from(mapaPacientes.values())));
       } catch (erro) {
         console.error("Erro ao carregar técnicos do Firebase:", erro);
         if (!ativo) return;
@@ -104,7 +105,7 @@ function TecnicosPage() {
     };
   }, []);
 
-  const ehTecnicoLocal = (id: string) => id.startsWith("t-") || tecnicosFicticios.some((item) => item.id === id);
+  const ehTecnicoLocal = (id: string) => listarTecnicos().some((item) => item.id === id);
 
   /* =========================
      BUSCA DE TÉCNICOS
@@ -583,12 +584,12 @@ function TecnicosPage() {
 
             <div class="acoes-impressao">
 
-              <button
+              <Button variant="ghost"
                 class="botao"
                 onclick="window.print()"
               >
                 Imprimir / Salvar como PDF
-              </button>
+              </Button>
 
             </div>
 
@@ -615,15 +616,15 @@ function TecnicosPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button variant="ghost"
             type="button"
             onClick={exportarPDF}
             className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
           >
             <FileDown className="h-4 w-4" />
             Exportar PDF
-          </button>
+          </Button>
 
           <Link
             to="/tecnicos/novo"
@@ -638,7 +639,7 @@ function TecnicosPage() {
       {/* MENSAGEM */}
 
       {mensagem && (
-        <div className="rounded-lg border border-primary/20 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+        <div role="status" className="rounded-lg border border-primary/20 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
           {mensagem}
         </div>
       )}
@@ -668,52 +669,52 @@ function TecnicosPage() {
       {/* TABELA */}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-sm">
+        <div className="min-w-0">
+          <table className="responsive-table technician-table w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30 text-left">
-                <th className="px-5 py-3.5 font-semibold text-foreground">Técnico</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Técnico</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">COREN</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">COREN</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">CPF</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">CPF</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">Nascimento</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Nascimento</th>
 
-                <th className="w-[130px] px-4 py-3.5 text-center font-semibold text-foreground">Ações</th>
+                <th className="w-[112px] px-2 py-3.5 text-center font-semibold text-foreground">Ações</th>
               </tr>
             </thead>
 
             <tbody>
               {tecnicosFiltrados.map((tecnico) => (
                 <tr key={tecnico.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                  <td className="px-5 py-4">
-                    <button
+                  <td data-label="Técnico" className="px-2 py-4">
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => abrirDetalhes(tecnico)}
-                      className="text-left font-semibold text-foreground hover:text-primary"
+                      className="h-auto w-full justify-start whitespace-normal p-0 text-left font-semibold text-foreground hover:text-primary"
                     >
                       Téc. Enfermagem {tecnico.nome}
-                    </button>
+                    </Button>
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.coren || "—"}</td>
+                  <td data-label="COREN" className="whitespace-nowrap px-2 py-4 text-muted-foreground">{tecnico.coren || "—"}</td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.cpf || "—"}</td>
+                  <td data-label="CPF" className="whitespace-nowrap px-2 py-4 text-muted-foreground">{tecnico.cpf || "—"}</td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{tecnico.nascimento || "—"}</td>
+                  <td data-label="Nascimento" className="whitespace-nowrap px-2 py-4 text-muted-foreground">{tecnico.nascimento || "—"}</td>
 
-                  <td className="px-4 py-4">
+                  <td data-label="Ações" className="px-2 py-4">
                     <div className="flex items-center justify-center gap-1">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => abrirDetalhes(tecnico)}
                         title="Visualizar"
                         aria-label={`Visualizar ${tecnico.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-accent hover:text-primary"
                       >
                         <Eye className="h-4 w-4" />
-                      </button>
+                      </Button>
 
                       <Link
                         to="/tecnicos/$tecnicoId/editar"
@@ -722,20 +723,20 @@ function TecnicosPage() {
                         }}
                         title="Editar"
                         aria-label={`Editar ${tecnico.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-accent hover:text-primary"
                       >
                         <Pencil className="h-4 w-4" />
                       </Link>
 
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setConfirmando(tecnico)}
                         title="Excluir"
                         aria-label={`Excluir ${tecnico.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -744,13 +745,13 @@ function TecnicosPage() {
           </table>
         </div>
 
-        {tecnicosFiltrados.length === 0 && (
+        {!carregando && tecnicosFiltrados.length === 0 && (
           <div className="px-6 py-12 text-center">
             <UserRound className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
 
             <p className="font-medium text-foreground">Nenhum técnico encontrado</p>
 
-            <p className="mt-1 text-sm text-muted-foreground">Verifique o nome, CPF ou COREN informado.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{busca ? "Verifique o nome, CPF ou COREN informado." : "Nenhum técnico cadastrado."}</p>
           </div>
         )}
       </div>
@@ -767,7 +768,7 @@ function TecnicosPage() {
           }}
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card shadow-xl">
-            <div className="flex items-start justify-between border-b border-border px-6 py-5">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border px-6 py-5">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Técnico de Enfermagem
@@ -776,16 +777,16 @@ function TecnicosPage() {
                 <h3 className="mt-1 text-lg font-bold text-foreground">{visualizando.nome}</h3>
               </div>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setVisualizando(null);
                 }}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
 
             <div className="space-y-6 p-6">
@@ -874,7 +875,7 @@ function TecnicosPage() {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setVisualizando(null);
@@ -882,7 +883,7 @@ function TecnicosPage() {
                 className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
               >
                 Fechar
-              </button>
+              </Button>
 
               <Link
                 to="/tecnicos/$tecnicoId/editar"
@@ -914,23 +915,23 @@ function TecnicosPage() {
             <p className="mt-1 text-sm text-muted-foreground">Esta ação removerá o cadastro do técnico.</p>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setConfirmando(null)}
                 disabled={excluindo}
                 className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
               >
                 Cancelar
-              </button>
+              </Button>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => void excluir()}
                 disabled={excluindo}
                 className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90"
               >
                 {excluindo ? "Excluindo..." : "Excluir"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -941,7 +942,7 @@ function TecnicosPage() {
 
 function Detalhe({ icone, titulo, valor }: { icone: ReactNode; titulo: string; valor?: string }) {
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3">
       <div className="mt-0.5 text-primary">{icone}</div>
 
       <div className="min-w-0">

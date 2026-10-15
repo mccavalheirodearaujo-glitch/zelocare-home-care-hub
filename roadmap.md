@@ -7,9 +7,7 @@
 - [x] Fix the technician parent route so list, create, and edit pages render correctly
 - [x] Keep patient actions visible by tightening only the table layout
 - [x] Verify technician CRUD persistence and patient table width in the browser
-- [ ] Simplify technician records and preserve CRUD compatibility
-- [ ] Add monthly birthdays to the Home dashboard
-- [ ] Remove secondary descriptions from requested sections
-- [ ] Add persistent evolution photo attachment and preview
-- [ ] Organize evolution history by patient with search and date filtering
-- [ ] Verify all updated flows, persistence, and responsive layouts
+- [ ] Finalize alphabetical patient and technician lists and descending evolution history
+- [ ] Remove hardcoded demonstration records without deleting stored data
+- [ ] Review Home, lists, forms, and navigation at desktop, tablet, and phone widths
+- [ ] Verify ordering rules, compilation, and accessible flows; report authenticated verification limitations

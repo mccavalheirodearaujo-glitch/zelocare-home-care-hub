@@ -1,3 +1,5 @@
+import { combinarPorNome } from "@/lib/ordenacao";
+import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -80,7 +82,7 @@ function PacientesPage() {
   useEffect(() => {
     let ativo = true;
 
-    // Exibe os registros locais e fictícios enquanto busca os registros da nuvem.
+    // Preserva os cadastros legados enquanto carrega a nuvem.
     setPacientes(listarPacientes());
     setTecnicos(listarTecnicos());
     setMensagem(consumirMensagemPacientes());
@@ -94,11 +96,11 @@ function PacientesPage() {
         if (!ativo) return;
 
         // O Firestore é a fonte principal quando há IDs repetidos.
-        // Os registros antigos e fictícios continuam disponíveis para a demonstração.
+        // Cadastros legados permanecem disponíveis sem reposição de exemplos.
         const idsDaNuvem = new Set(daNuvem.map((paciente) => paciente.id));
         const somenteLocais = listarPacientes().filter((paciente) => !idsDaNuvem.has(paciente.id));
 
-        setPacientes([...daNuvem, ...somenteLocais]);
+        setPacientes(combinarPorNome(somenteLocais, daNuvem));
       } catch (erro) {
         console.error("Erro ao carregar pacientes do Firestore:", erro);
         if (ativo) {
@@ -520,12 +522,12 @@ function PacientesPage() {
 
             <div class="acoes">
 
-              <button
+              <Button variant="ghost"
                 class="botao"
                 onclick="window.print()"
               >
                 Imprimir / Salvar como PDF
-              </button>
+              </Button>
 
             </div>
 
@@ -832,15 +834,15 @@ function PacientesPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button variant="ghost"
             type="button"
             onClick={exportarPDF}
             className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
           >
             <FileDown className="h-4 w-4" />
             Exportar PDF
-          </button>
+          </Button>
 
           <Link
             to="/pacientes/novo"
@@ -855,7 +857,7 @@ function PacientesPage() {
       {/* MENSAGEM */}
 
       {mensagem && (
-        <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+        <div role="status" className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
           {mensagem}
         </div>
       )}
@@ -890,44 +892,44 @@ function PacientesPage() {
       {/* TABELA */}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-sm">
+        <div className="min-w-0">
+          <table className="responsive-table patient-table w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30 text-left">
-                <th className="px-5 py-3.5 font-semibold text-foreground">Paciente</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Paciente</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">CPF</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">CPF</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">Nascimento</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Nascimento</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">Atendimento</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Atendimento</th>
 
-                <th className="px-4 py-3.5 font-semibold text-foreground">Status</th>
+                <th className="px-2 py-3.5 font-semibold text-foreground">Status</th>
 
-                <th className="w-[130px] px-4 py-3.5 text-center font-semibold text-foreground">Ações</th>
+                <th className="w-[112px] px-2 py-3.5 text-center font-semibold text-foreground">Ações</th>
               </tr>
             </thead>
 
             <tbody>
               {pacientesFiltrados.map((paciente) => (
                 <tr key={paciente.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                  <td className="px-5 py-4">
-                    <button
+                  <td data-label="Paciente" className="px-2 py-4">
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => abrirDetalhes(paciente)}
-                      className="text-left font-semibold text-foreground hover:text-primary"
+                      className="h-auto w-full justify-start whitespace-normal p-0 text-left font-semibold text-foreground hover:text-primary"
                     >
                       {paciente.nome}
-                    </button>
+                    </Button>
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{paciente.cpf || "—"}</td>
+                  <td data-label="CPF" className="whitespace-nowrap px-2 py-4 text-muted-foreground">{paciente.cpf || "—"}</td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-muted-foreground">{paciente.nascimento || "—"}</td>
+                  <td data-label="Nascimento" className="whitespace-nowrap px-2 py-4 text-muted-foreground">{paciente.nascimento || "—"}</td>
 
-                  <td className="px-4 py-4 text-muted-foreground">{paciente.tipoAtendimento || "—"}</td>
+                  <td data-label="Atendimento" className="px-2 py-4 text-muted-foreground">{paciente.tipoAtendimento || "—"}</td>
 
-                  <td className="px-4 py-4">
+                  <td data-label="Status" className="px-2 py-4">
                     <span
                       className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${
                         paciente.status === "Ativo"
@@ -941,17 +943,17 @@ function PacientesPage() {
                     </span>
                   </td>
 
-                  <td className="px-4 py-4">
+                  <td data-label="Ações" className="px-2 py-4">
                     <div className="flex items-center justify-center gap-1">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => abrirDetalhes(paciente)}
                         title="Visualizar"
                         aria-label={`Visualizar ${paciente.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-accent hover:text-primary"
                       >
                         <Eye className="h-4 w-4" />
-                      </button>
+                      </Button>
 
                       <Link
                         to="/pacientes/$pacienteId/editar"
@@ -960,20 +962,20 @@ function PacientesPage() {
                         }}
                         title="Editar"
                         aria-label={`Editar ${paciente.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-accent hover:text-primary"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-accent hover:text-primary"
                       >
                         <Pencil className="h-4 w-4" />
                       </Link>
 
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setConfirmando(paciente)}
                         title="Excluir"
                         aria-label={`Excluir ${paciente.nome}`}
-                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -982,13 +984,13 @@ function PacientesPage() {
           </table>
         </div>
 
-        {pacientesFiltrados.length === 0 && (
+        {!carregandoPacientes && pacientesFiltrados.length === 0 && (
           <div className="px-6 py-12 text-center">
             <UserRound className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
 
             <p className="font-medium text-foreground">Nenhum paciente encontrado</p>
 
-            <p className="mt-1 text-sm text-muted-foreground">Verifique o nome ou CPF informado.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{busca ? "Verifique o nome ou CPF informado." : "Nenhum paciente cadastrado."}</p>
           </div>
         )}
       </div>
@@ -1005,23 +1007,23 @@ function PacientesPage() {
           }}
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card shadow-xl">
-            <div className="flex items-start justify-between border-b border-border px-6 py-5">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border px-6 py-5">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Paciente</p>
 
                 <h3 className="mt-1 text-lg font-bold text-foreground">{visualizando.nome}</h3>
               </div>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setVisualizando(null);
                 }}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
 
             <div className="space-y-6 p-6">
@@ -1136,17 +1138,17 @@ function PacientesPage() {
             {/* RODAPÉ DO MODAL */}
 
             <div className="flex flex-wrap justify-between gap-3 border-t border-border px-6 py-4">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => exportarFicha(visualizando)}
                 className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
               >
                 <FileDown className="h-4 w-4" />
                 Exportar ficha
-              </button>
+              </Button>
 
-              <div className="flex gap-3">
-                <button
+              <div className="flex flex-wrap gap-3">
+                <Button variant="ghost"
                   type="button"
                   onClick={() => {
                     setVisualizando(null);
@@ -1154,7 +1156,7 @@ function PacientesPage() {
                   className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
                 >
                   Fechar
-                </button>
+                </Button>
 
                 <Link
                   to="/pacientes/$pacienteId/editar"
@@ -1187,23 +1189,23 @@ function PacientesPage() {
             <p className="mt-1 text-sm text-muted-foreground">Esta ação removerá o cadastro do paciente.</p>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setConfirmando(null)}
                 disabled={excluindo}
                 className="rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Cancelar
-              </button>
+              </Button>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => void confirmarExclusao()}
                 disabled={excluindo}
                 className="rounded-lg bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-50"
               >
                 {excluindo ? "Excluindo..." : "Excluir"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1214,7 +1216,7 @@ function PacientesPage() {
 
 function Detalhe({ icone, titulo, valor }: { icone: ReactNode; titulo: string; valor?: string }) {
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3">
       <div className="mt-0.5 text-primary">{icone}</div>
 
       <div className="min-w-0">

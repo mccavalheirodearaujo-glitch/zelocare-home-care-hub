@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { ordenarPorNome } from "@/lib/ordenacao";
 
 export type Tecnico = {
   id: string;
@@ -44,102 +45,9 @@ type TecnicoLegado = Partial<Tecnico> & {
 };
 
 const CHAVE = "zelocare:tecnicos";
-const EXCLUIDOS = "zelocare:tecnicos-excluidos";
 const MENSAGEM = "zelocare:tecnicos-mensagem";
 const CHAVE_VINCULOS = "zelocare:vinculos-tecnico-paciente";
 
-/*
-  Técnicos usados inicialmente para demonstração.
-
-  Os dados abaixo são fictícios.
-*/
-export const tecnicosFicticios: Tecnico[] = [
-  {
-    id: "t1",
-    nome: "Carla Nogueira",
-    nascimento: "14/02/1988",
-    cpf: "123.456.789-01",
-    celular: "(53) 99911-2233",
-    coren: "COREN-RS 123456",
-    cep: "96400-000",
-    endereco: "Rua General Neto",
-    numero: "245",
-    complemento: "",
-    bairro: "Centro",
-    cidade: "Bagé",
-    estado: "RS",
-    usuario: "carla.nogueira",
-    senha: "zelocare123",
-  },
-  {
-    id: "t2",
-    nome: "Rafael Souza",
-    nascimento: "21/06/1991",
-    cpf: "234.567.890-12",
-    celular: "(53) 99922-3344",
-    coren: "COREN-RS 234567",
-    cep: "96400-000",
-    endereco: "Rua Bento Gonçalves",
-    numero: "410",
-    complemento: "",
-    bairro: "Centro",
-    cidade: "Bagé",
-    estado: "RS",
-    usuario: "rafael.souza",
-    senha: "zelocare123",
-  },
-  {
-    id: "t3",
-    nome: "Juliana Freitas",
-    nascimento: "08/10/1985",
-    cpf: "345.678.901-23",
-    celular: "(53) 99933-4455",
-    coren: "COREN-RS 345678",
-    cep: "96400-000",
-    endereco: "Avenida Sete de Setembro",
-    numero: "780",
-    complemento: "",
-    bairro: "Centro",
-    cidade: "Bagé",
-    estado: "RS",
-    usuario: "juliana.freitas",
-    senha: "zelocare123",
-  },
-  {
-    id: "t4",
-    nome: "Paulo Mendes",
-    nascimento: "19/03/1990",
-    cpf: "456.789.012-34",
-    celular: "(53) 99944-5566",
-    coren: "COREN-RS 456789",
-    cep: "96400-000",
-    endereco: "Rua Marechal Floriano",
-    numero: "320",
-    complemento: "",
-    bairro: "Centro",
-    cidade: "Bagé",
-    estado: "RS",
-    usuario: "paulo.mendes",
-    senha: "zelocare123",
-  },
-  {
-    id: "t5",
-    nome: "Fernanda Rocha",
-    nascimento: "27/11/1987",
-    cpf: "567.890.123-45",
-    celular: "(53) 99955-6677",
-    coren: "COREN-RS 567890",
-    cep: "96400-000",
-    endereco: "Rua Barão do Triunfo",
-    numero: "615",
-    complemento: "",
-    bairro: "Centro",
-    cidade: "Bagé",
-    estado: "RS",
-    usuario: "fernanda.rocha",
-    senha: "zelocare123",
-  },
-];
 
 function ler(chave: string): any[] {
   if (typeof window === "undefined") {
@@ -196,13 +104,7 @@ function salvos(): Tecnico[] {
 }
 
 export function listarTecnicos(): Tecnico[] {
-  const cadastrados = salvos();
-  const idsCadastrados = new Set(cadastrados.map((tecnico) => tecnico.id));
-  const excluidos = new Set(ler(EXCLUIDOS) as string[]);
-  const ficticiosDisponiveis = tecnicosFicticios.filter(
-    (tecnico) => !idsCadastrados.has(tecnico.id) && !excluidos.has(tecnico.id),
-  );
-  return [...cadastrados.slice().reverse(), ...ficticiosDisponiveis];
+  return ordenarPorNome(salvos());
 }
 
 export function buscarTecnico(id: string): Tecnico | undefined {
@@ -228,10 +130,6 @@ export function atualizarTecnico(tecnico: Tecnico) {
 export function excluirTecnico(id: string) {
   const atuais = salvos().filter((tecnico) => tecnico.id !== id);
   window.localStorage.setItem(CHAVE, JSON.stringify(atuais));
-  if (tecnicosFicticios.some((tecnico) => tecnico.id === id)) {
-    const excluidos = ler(EXCLUIDOS) as string[];
-    if (!excluidos.includes(id)) window.localStorage.setItem(EXCLUIDOS, JSON.stringify([...excluidos, id]));
-  }
   removerVinculosDoTecnico(id);
 }
 
@@ -322,10 +220,10 @@ export async function salvarTecnicoFirestore(tecnico: Omit<Tecnico, "id">): Prom
 
 export async function listarTecnicosFirestore(): Promise<Tecnico[]> {
   const resultado = await getDocs(colecaoTecnicos);
-  return resultado.docs.map((documento) => ({
+  return ordenarPorNome(resultado.docs.map((documento) => ({
     ...normalizar({ ...documento.data(), id: documento.id } as TecnicoLegado),
     senha: "",
-  }));
+  })));
 }
 
 export async function buscarTecnicoFirestore(id: string): Promise<Tecnico | undefined> {

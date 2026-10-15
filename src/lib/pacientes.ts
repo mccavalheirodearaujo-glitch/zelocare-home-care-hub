@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
 
 import { db } from "@/lib/firebase";
+import { ordenarPorNome } from "@/lib/ordenacao";
 
 /* =========================
    TIPO DE PACIENTE
@@ -29,111 +30,8 @@ export type Paciente = {
 ========================= */
 
 const CHAVE = "zelocare:pacientes";
-const CHAVE_EXCLUIDOS = "zelocare:pacientes-excluidos";
 const CHAVE_MENSAGEM = "zelocare:pacientes-mensagem";
 
-/* =========================
-   PACIENTES FICTÍCIOS
-========================= */
-
-export const pacientesFicticios: Paciente[] = [
-  {
-    id: "f1",
-    nome: "João Pereira",
-    cpf: "123.456.789-00",
-    nascimento: "12/03/1948",
-    endereco: "Rua das Flores",
-    numero: "120",
-    bairro: "Centro",
-    cidade: "Fortaleza",
-    uf: "CE",
-    cep: "60000-000",
-    tipoAtendimento: "Processo Judicial",
-    responsavel: "Ana Pereira",
-    telefoneResponsavel: "(85) 99999-0001",
-    status: "Ativo",
-  },
-  {
-    id: "f2",
-    nome: "Maria Silva",
-    cpf: "987.654.321-00",
-    nascimento: "05/07/1955",
-    endereco: "Av. Brasil",
-    numero: "45",
-    bairro: "Parque Soledade",
-    cidade: "Caucaia",
-    uf: "CE",
-    cep: "61600-000",
-    tipoAtendimento: "Particular",
-    responsavel: "Carlos Silva",
-    telefoneResponsavel: "(85) 99999-0002",
-    status: "Ativo",
-  },
-  {
-    id: "f3",
-    nome: "Antônio Costa",
-    cpf: "456.789.123-00",
-    nascimento: "23/11/1940",
-    endereco: "Rua São Paulo",
-    numero: "800",
-    bairro: "Aldeota",
-    cidade: "Fortaleza",
-    uf: "CE",
-    cep: "60150-000",
-    tipoAtendimento: "Particular",
-    responsavel: "Marta Costa",
-    telefoneResponsavel: "(85) 99999-0003",
-    status: "Ativo",
-  },
-  {
-    id: "f4",
-    nome: "Francisca Lima",
-    cpf: "321.654.987-00",
-    nascimento: "30/01/1962",
-    endereco: "Rua Ceará",
-    numero: "12",
-    bairro: "Pajuçara",
-    cidade: "Maracanaú",
-    uf: "CE",
-    cep: "61900-000",
-    tipoAtendimento: "Processo Judicial",
-    responsavel: "Pedro Lima",
-    telefoneResponsavel: "(85) 99999-0004",
-    status: "Ativo",
-  },
-  {
-    id: "f5",
-    nome: "José Almeida",
-    cpf: "654.321.987-00",
-    nascimento: "18/09/1950",
-    endereco: "Rua Bahia",
-    numero: "301",
-    bairro: "Messejana",
-    cidade: "Fortaleza",
-    uf: "CE",
-    cep: "60840-000",
-    tipoAtendimento: "Particular",
-    responsavel: "Luiza Almeida",
-    telefoneResponsavel: "(85) 99999-0005",
-    status: "Internado",
-  },
-  {
-    id: "f6",
-    nome: "Rita Souza",
-    cpf: "789.123.456-00",
-    nascimento: "02/05/1945",
-    endereco: "Rua do Sol",
-    numero: "77",
-    bairro: "Centro",
-    cidade: "Eusébio",
-    uf: "CE",
-    cep: "61760-000",
-    tipoAtendimento: "Processo Judicial",
-    responsavel: "Hugo Souza",
-    telefoneResponsavel: "(85) 99999-0006",
-    status: "Ativo",
-  },
-];
 
 /* =========================
    LOCALSTORAGE
@@ -165,15 +63,7 @@ export function salvarPaciente(paciente: Omit<Paciente, "id">): Paciente {
 }
 
 export function listarPacientes(): Paciente[] {
-  const salvos = lerPacientesSalvos().map(normalizarStatusPaciente);
-
-  const idsSalvos = new Set(salvos.map((p) => p.id));
-
-  const idsExcluidos = lerIdsExcluidos();
-
-  const ficticios = pacientesFicticios.filter((p) => !idsSalvos.has(p.id) && !idsExcluidos.includes(p.id));
-
-  return [...salvos.reverse(), ...ficticios];
+  return ordenarPorNome(lerPacientesSalvos().map(normalizarStatusPaciente));
 }
 
 export function excluirPaciente(id: string): void {
@@ -181,13 +71,6 @@ export function excluirPaciente(id: string): void {
 
   window.localStorage.setItem(CHAVE, JSON.stringify(restantes));
 
-  if (pacientesFicticios.some((p) => p.id === id)) {
-    const ids = lerIdsExcluidos();
-
-    if (!ids.includes(id)) {
-      window.localStorage.setItem(CHAVE_EXCLUIDOS, JSON.stringify([...ids, id]));
-    }
-  }
 }
 
 export function pacienteEhSalvo(id: string): boolean {
@@ -237,18 +120,6 @@ export function consumirMensagemPacientes(): string {
 /* =========================
    FUNÇÕES AUXILIARES
 ========================= */
-
-function lerIdsExcluidos(): string[] {
-  if (typeof window === "undefined") return [];
-
-  try {
-    const bruto = window.localStorage.getItem(CHAVE_EXCLUIDOS);
-
-    return bruto ? (JSON.parse(bruto) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 function normalizarStatusPaciente(paciente: Paciente): Paciente {
   if (paciente.status === "Alta" || paciente.status === "Internado no Hospital") {
@@ -369,12 +240,12 @@ export async function salvarPacienteFirestore(paciente: Omit<Paciente, "id">): P
 export async function listarPacientesFirestore(): Promise<Paciente[]> {
   const resultado = await getDocs(colecaoPacientes);
 
-  return resultado.docs.map((documento) =>
+  return ordenarPorNome(resultado.docs.map((documento) =>
     normalizarStatusPaciente({
       ...documento.data(),
       id: documento.id,
     } as Paciente),
-  );
+  ));
 }
 
 /* BUSCAR PACIENTE */

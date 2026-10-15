@@ -78,15 +78,15 @@ function Detalhes() {
         </Link>
       </div>
       <article className="rounded-lg border bg-card p-5 shadow-sm sm:p-8">
-        <h2 className="text-xl font-bold">Evolução de {evolucao.paciente}</h2>
+        <h2 className="break-words text-xl font-bold">Evolução de {evolucao.paciente}</h2>
         <dl className="mt-6 grid gap-5 md:grid-cols-2">
           <div>
             <dt className="text-xs text-muted-foreground">Paciente</dt>
-            <dd className="font-medium">{evolucao.paciente}</dd>
+            <dd className="break-words font-medium">{evolucao.paciente}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Técnico responsável</dt>
-            <dd className="font-medium">{evolucao.tecnico}</dd>
+            <dd className="break-words font-medium">{evolucao.tecnico}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Data</dt>
@@ -102,7 +102,7 @@ function Detalhes() {
           </div>
           <div className="md:col-span-2">
             <dt className="text-xs text-muted-foreground">Descrição completa</dt>
-            <dd className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/40 p-4 leading-relaxed">
+            <dd className="mt-2 break-words whitespace-pre-wrap rounded-lg bg-muted/40 p-4 leading-relaxed">
               {evolucao.descricao}
             </dd>
           </div>

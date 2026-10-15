@@ -1,3 +1,5 @@
+import { combinarPorNome } from "@/lib/ordenacao";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -59,14 +61,14 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
           listarTecnicosFirestore(),
         ]);
         if (!ativo) return;
-        // Mantém os registros de demonstração locais até a limpeza planejada.
+        // Preserva os cadastros legados com prioridade para a nuvem.
         const mapaPacientes = new Map(listarPacientes().map((item) => [item.id, item]));
         pacientesRemotos.forEach((item) => mapaPacientes.set(item.id, item));
-        setPacientes([...mapaPacientes.values()]);
+        setPacientes(combinarPorNome([], [...mapaPacientes.values()]));
 
         const mapaTecnicos = new Map(listarTecnicos().map((item) => [item.id, item]));
         tecnicosRemotos.forEach((item) => mapaTecnicos.set(item.id, item));
-        setTecnicos([...mapaTecnicos.values()]);
+        setTecnicos(combinarPorNome([], [...mapaTecnicos.values()]));
 
         if (evolucaoId) {
           const remota = await buscarEvolucaoFirestore(evolucaoId);
@@ -140,7 +142,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
       if (evolucaoId && original) {
         const atualizada: Evolucao = { ...dados, id: evolucaoId, criadaEm: original.criadaEm };
         if (registroLocal) {
-          // Mantém a edição dos exemplos locais, sem migrá-los automaticamente.
+          // Preserva a edição local sem migração automática.
           atualizarEvolucao(atualizada);
         } else {
           await atualizarEvolucaoFirestore(atualizada);
@@ -159,7 +161,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
   };
 
   const campo = (nome: keyof Form, label: string, input: React.ReactNode) => (
-    <label className="space-y-2 text-sm font-medium text-foreground">
+    <label className="min-w-0 space-y-2 text-sm font-medium text-foreground">
       <span>{label}</span>
       {input}
       {erros[nome] && <span className="block text-xs text-destructive">{erros[nome]}</span>}
@@ -266,13 +268,13 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
                     alt="Foto anexada à evolução"
                     className="max-h-64 max-w-full rounded-lg border border-border object-contain"
                   />
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => atualizar("foto", "")}
                     className="rounded-lg border border-input px-3 py-2 text-sm font-medium hover:bg-muted"
                   >
                     Remover foto
-                  </button>
+                  </Button>
                 </div>
               ) : null}
               <p className="text-sm text-muted-foreground">
@@ -281,22 +283,22 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
             </div>
           </section>
         </fieldset>
-        <div className="flex justify-end gap-3">
-          <button
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="ghost"
             type="button"
             disabled={salvando}
             onClick={() => navigate({ to: "/evolucoes" })}
             className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
           >
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="submit"
             disabled={carregando || salvando || Boolean(evolucaoId && !original)}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {salvando ? "Salvando..." : evolucaoId ? "Salvar alterações" : "Salvar"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

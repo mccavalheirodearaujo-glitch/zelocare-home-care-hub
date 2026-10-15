@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, Users, UserPlus, X } from "lucide-react";
@@ -153,14 +154,15 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
   useEffect(() => {
     if (!tecnicoId) return;
+    const idTecnico = tecnicoId;
     let ativo = true;
 
     async function carregar() {
       setCarregando(true);
       setErroFirebase("");
-      const local = buscarTecnico(tecnicoId!);
+      const local = buscarTecnico(idTecnico);
       try {
-        const tecnico = local ?? (await buscarTecnicoFirestore(tecnicoId!));
+        const tecnico = local ?? (await buscarTecnicoFirestore(idTecnico));
         if (!ativo) return;
         if (!tecnico) {
           setNaoEncontrado(true);
@@ -168,7 +170,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
         }
         const { id: _id, ...dados } = tecnico;
         setForm({ ...dados, senha: "" });
-        const vinculados = listarPacientesDoTecnico(tecnicoId!);
+        const vinculados = listarPacientesDoTecnico(idTecnico);
         setPacientesOriginais(vinculados);
         setPacientesSelecionados(vinculados);
         setAlterado(false);
@@ -461,7 +463,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
       if (tecnicoId) {
         const tecnicoAtualizado = { ...form, id: tecnicoId, senha: "" };
         if (buscarTecnico(tecnicoId)) {
-          // Registros antigos/fictícios continuam locais.
+          // Preserva a edição dos cadastros legados.
           atualizarTecnico(tecnicoAtualizado);
         } else {
           await atualizarTecnicoFirestore(tecnicoAtualizado);
@@ -516,7 +518,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   ========================= */
 
   const campo = (nome: keyof typeof vazio, label: string, input: React.ReactNode, opcional = false) => (
-    <label className="space-y-2 text-sm font-medium text-foreground">
+    <label className="min-w-0 space-y-2 text-sm font-medium text-foreground">
       <span>
         {label}
 
@@ -725,14 +727,14 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                 </p>
               </div>
 
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setAbrirPacientes((atual) => !atual)}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-primary/30 px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-accent"
               >
                 <UserPlus className="h-4 w-4" />
                 Adicionar paciente
-              </button>
+              </Button>
             </div>
 
             {/* PACIENTES JÁ SELECIONADOS */}
@@ -759,14 +761,14 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                       </div>
                     </div>
 
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => removerPaciente(paciente.id)}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                     >
                       <X className="h-3.5 w-3.5" />
                       Remover
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -793,7 +795,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                     <p className="mt-1 text-xs text-muted-foreground">Busque e selecione um paciente cadastrado.</p>
                   </div>
 
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => {
                       setAbrirPacientes(false);
@@ -803,7 +805,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                     aria-label="Fechar seleção de pacientes"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="relative mb-3">
@@ -834,13 +836,13 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
                           </p>
                         </div>
 
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => selecionarPaciente(paciente.id)}
                           className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                         >
                           Adicionar
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -893,23 +895,23 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
             BOTÕES
         ====================== */}
 
-        <div className="flex justify-end gap-3 pb-4">
-          <button
+        <div className="flex flex-wrap justify-end gap-3 pb-4">
+          <Button variant="ghost"
             type="button"
             onClick={cancelar}
             disabled={salvando}
             className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             Cancelar
-          </button>
+          </Button>
 
-          <button
+          <Button variant="ghost"
             type="submit"
             disabled={salvando}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {salvando ? "Salvando..." : tecnicoId ? "Salvar alterações" : "Salvar Técnico"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

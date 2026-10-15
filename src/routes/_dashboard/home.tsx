@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Scale, HeartHandshake, Stethoscope, Plus, Cake } from "lucide-react";
-import { listarPacientes } from "@/lib/pacientes";
-import { listarTecnicos } from "@/lib/tecnicos";
+import { listarPacientes, listarPacientesFirestore } from "@/lib/pacientes";
+import { listarTecnicos, listarTecnicosFirestore } from "@/lib/tecnicos";
+import { combinarPorNome } from "@/lib/ordenacao";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_dashboard/home")({
   head: () => ({
@@ -12,6 +14,10 @@ export const Route = createFileRoute("/_dashboard/home")({
         name: "description",
         content: "Visão geral da clínica.",
       },
+      { property: "og:title", content: "Home — ZeloCare" },
+      { property: "og:description", content: "Resumo dos atendimentos e da equipe da ZeloCare." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HomePage,
@@ -25,14 +31,29 @@ function HomePage() {
   });
 
   const [proximosAniversariantes, setProximosAniversariantes] = useState<ReturnType<typeof listarTecnicos>>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
 
   useEffect(() => {
-    atualizarHome();
+    let ativo = true;
+    async function carregar() {
+      try {
+        const [pacientesRemotos, tecnicosRemotos] = await Promise.all([listarPacientesFirestore(), listarTecnicosFirestore()]);
+        if (!ativo) return;
+        atualizarHome(combinarPorNome(listarPacientes(), pacientesRemotos), combinarPorNome(listarTecnicos(), tecnicosRemotos));
+      } catch {
+        if (!ativo) return;
+        atualizarHome(listarPacientes(), listarTecnicos());
+        setErro("Não foi possível carregar os dados da nuvem. Os números podem estar incompletos. Atualize a página para tentar novamente.");
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    }
+    void carregar();
+    return () => { ativo = false; };
   }, []);
 
-  function atualizarHome() {
-    const pacientes = listarPacientes();
-    const tecnicos = listarTecnicos();
+  function atualizarHome(pacientes: ReturnType<typeof listarPacientes>, tecnicos: ReturnType<typeof listarTecnicos>) {
 
     setCounts({
       processosJudiciais: pacientes.filter((paciente) => paciente.tipoAtendimento === "Processo Judicial").length,
@@ -97,6 +118,8 @@ function HomePage() {
 
   return (
     <div className="space-y-7">
+      {carregando && <p role="status" className="text-sm text-muted-foreground">Carregando resumo da clínica...</p>}
+      {erro && <p role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{erro}</p>}
       {/* RESUMO */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cards.map(({ label, valor, icon: Icon }) => (
@@ -132,7 +155,7 @@ function HomePage() {
             </div>
 
             <div className="min-w-0">
-              <p className="text-2xl font-bold text-foreground">{valor}</p>
+              <p className="text-2xl font-bold text-foreground">{carregando ? "—" : valor}</p>
 
               <p className="text-sm text-muted-foreground">{label}</p>
             </div>
@@ -143,7 +166,7 @@ function HomePage() {
       {/* AÇÕES RÁPIDAS */}
       <div className="flex flex-wrap gap-3">
         {atalhos.map(({ label, to }) => (
-          <Link
+          <Button asChild className="h-auto shadow-none"><Link
             key={label}
             to={to}
             className="
@@ -164,7 +187,7 @@ function HomePage() {
             <Plus className="h-4 w-4" />
 
             {label}
-          </Link>
+          </Link></Button>
         ))}
       </div>
 

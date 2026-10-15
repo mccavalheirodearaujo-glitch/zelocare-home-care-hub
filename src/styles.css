@@ -142,3 +142,38 @@
     color: var(--color-foreground);
   }
 }
+
+/* Labeled mobile rows retain every field and action without sideways scrolling. */
+.responsive-table th, .responsive-table td { overflow-wrap: anywhere; }
+.patient-table th:nth-child(1) { width: 24%; }
+.patient-table th:nth-child(2) { width: 18%; }
+.patient-table th:nth-child(3) { width: 15%; }
+.patient-table th:nth-child(4) { width: 17%; }
+.patient-table th:nth-child(5) { width: 12%; }
+.patient-table th:nth-child(6) { width: 14%; }
+.technician-table th:nth-child(1) { width: 30%; }
+.technician-table th:nth-child(2) { width: 20%; }
+.technician-table th:nth-child(3) { width: 20%; }
+.technician-table th:nth-child(4) { width: 16%; }
+.technician-table th:nth-child(5) { width: 14%; }
+.responsive-table td:last-child > div { flex-wrap: wrap; }
+.responsive-table td button { white-space: normal; height: auto; }
+.responsive-table td:last-child button { flex-shrink: 0; }
+.dashboard-content :is(input, select, textarea, label) { min-width: 0; max-width: 100%; }
+.dashboard-content section { border-radius: var(--radius-lg); }
+@media (max-width: 1199px) {
+  .responsive-table, .responsive-table tbody { display: block; }
+  .responsive-table thead { display: none; }
+  .responsive-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.75rem; gap: 0.75rem; }
+  .responsive-table td { display: block; width: auto; padding: 0; min-width: 0; }
+  .responsive-table td::before { content: attr(data-label); display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+  .responsive-table td:first-child { grid-column: 1 / -1; }
+  .responsive-table td:last-child > div { justify-content: flex-start; }
+  .responsive-table td:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .dashboard-content section { padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}

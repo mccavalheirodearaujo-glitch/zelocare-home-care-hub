@@ -1,3 +1,5 @@
+import { combinarPorNome, compararEvolucoes } from "@/lib/ordenacao";
+import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Pencil, Plus, Search, UserRound, X } from "lucide-react";
@@ -53,11 +55,11 @@ function EvolucoesPage() {
       try {
         const remotos = await listarPacientesFirestore();
         if (!ativo) return;
-        // Preserva os pacientes fictícios locais até a limpeza final do projeto.
+        // Preserva cadastros legados sem inserir exemplos.
         const mapa = new Map<string, Paciente>();
         listarPacientes().forEach((paciente) => mapa.set(paciente.id, paciente));
         remotos.forEach((paciente) => mapa.set(paciente.id, paciente));
-        setPacientes([...mapa.values()]);
+        setPacientes(combinarPorNome([], [...mapa.values()]));
       } catch (error) {
         console.error("Erro ao carregar pacientes:", error);
         if (ativo) {
@@ -91,15 +93,12 @@ function EvolucoesPage() {
       try {
         const remotas = await listarEvolucoesDoPacienteFirestore(pacienteId);
         if (!ativo) return;
-        // Mantém as evoluções de demonstração locais sem duplicar IDs remotos.
+        // Preserva evoluções legadas sem duplicar IDs remotos.
         const mapa = new Map<string, Evolucao>();
         listarEvolucoesDoPaciente(pacienteId).forEach((evolucao) => mapa.set(evolucao.id, evolucao));
         remotas.forEach((evolucao) => mapa.set(evolucao.id, evolucao));
         setEvolucoes(
-          [...mapa.values()].sort((a, b) => {
-            const porData = (dataParaNumero(b.data) ?? 0) - (dataParaNumero(a.data) ?? 0);
-            return porData || b.criadaEm - a.criadaEm;
-          }),
+          [...mapa.values()].sort(compararEvolucoes),
         );
       } catch (error) {
         console.error("Erro ao carregar evoluções:", error);
@@ -179,7 +178,7 @@ function EvolucoesPage() {
       </div>
 
       {mensagem && (
-        <div className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
+        <div role="status" className="rounded-lg border border-primary/30 bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
           {mensagem}
         </div>
       )}
@@ -204,34 +203,34 @@ function EvolucoesPage() {
           {carregandoPacientes && <p className="text-sm text-muted-foreground">Carregando pacientes...</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pacientesFiltrados.map((paciente) => (
-              <button
+              <Button variant="ghost"
                 key={paciente.id}
                 type="button"
                 onClick={() => selecionarPaciente(paciente.id)}
-                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition hover:border-primary/40 hover:bg-accent/50"
+                className="h-auto w-full whitespace-normal grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border pb-4 text-left shadow-sm transition hover:border-primary/40 hover:bg-accent/50"
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-primary">
                   <UserRound className="h-4 w-4" />
                 </span>
                 <span className="truncate text-sm font-semibold">{paciente.nome}</span>
                 <span className="text-xs text-muted-foreground">Ver histórico</span>
-              </button>
+              </Button>
             ))}
           </div>
           {!carregandoPacientes && !pacientesFiltrados.length && (
             <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-              Nenhum paciente encontrado.
+              {pesquisa ? "Nenhum paciente encontrado." : "Nenhum paciente cadastrado."}
             </p>
           )}
         </section>
       ) : (
         <section className="space-y-5">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border bg-card p-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border pb-4">
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Histórico de</p>
               <h3 className="truncate font-semibold">{pacienteSelecionado.nome}</h3>
             </div>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 setPacienteId("");
@@ -242,9 +241,9 @@ function EvolucoesPage() {
             >
               <X className="h-4 w-4" />
               Trocar paciente
-            </button>
+            </Button>
           </div>
-          <div className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end">
+          <div className="grid gap-3 p-0 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] lg:items-end">
             <label className="space-y-1.5 text-sm font-medium">
               Data inicial
               <input
@@ -265,20 +264,20 @@ function EvolucoesPage() {
                 className="block w-full rounded-lg border border-input bg-background px-3 py-2.5 font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </label>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={filtrar}
               className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
             >
               Filtrar
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               onClick={limpar}
               className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted"
             >
               Limpar
-            </button>
+            </Button>
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
           </div>
 
@@ -289,7 +288,7 @@ function EvolucoesPage() {
                 {historico.map((evolucao) => (
                   <article
                     key={evolucao.id}
-                    className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_12rem_auto] md:items-start"
+                    className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm xl:grid-cols-[minmax(0,1fr)_12rem_auto] xl:items-start"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -306,7 +305,7 @@ function EvolucoesPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{evolucao.tecnico}</p>
-                      <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed">
+                      <p className="mt-3 line-clamp-3 break-words whitespace-pre-wrap text-sm leading-relaxed">
                         {evolucao.descricao}
                       </p>
                     </div>
