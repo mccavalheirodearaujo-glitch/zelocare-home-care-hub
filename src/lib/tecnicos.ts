@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ordenarPorNome } from "@/lib/ordenacao";
+import { gravarRegistroComVinculos, excluirRegistroComVinculos } from "@/lib/vinculos";
 
 export type Tecnico = {
   id: string;
@@ -211,10 +212,10 @@ function dadosPublicos(tecnico: Omit<Tecnico, "id"> | Tecnico) {
   return Object.fromEntries(Object.entries(dados).filter(([, valor]) => valor !== undefined));
 }
 
-export async function salvarTecnicoFirestore(tecnico: Omit<Tecnico, "id">): Promise<Tecnico> {
+export async function salvarTecnicoFirestore(tecnico: Omit<Tecnico, "id">, pacientes?: readonly string[]): Promise<Tecnico> {
   const referencia = doc(colecaoTecnicos);
   const novo: Tecnico = { ...tecnico, id: referencia.id };
-  await setDoc(referencia, dadosPublicos(novo));
+  await gravarRegistroComVinculos(referencia, dadosPublicos(novo), "tecnicoId", pacientes);
   return novo;
 }
 
@@ -233,10 +234,10 @@ export async function buscarTecnicoFirestore(id: string): Promise<Tecnico | unde
     : undefined;
 }
 
-export async function atualizarTecnicoFirestore(tecnico: Tecnico): Promise<void> {
-  await setDoc(doc(colecaoTecnicos, tecnico.id), dadosPublicos(tecnico));
+export async function atualizarTecnicoFirestore(tecnico: Tecnico, pacientes?: readonly string[]): Promise<void> {
+  await gravarRegistroComVinculos(doc(colecaoTecnicos, tecnico.id), dadosPublicos(tecnico), "tecnicoId", pacientes);
 }
 
 export async function excluirTecnicoFirestore(id: string): Promise<void> {
-  await deleteDoc(doc(colecaoTecnicos, id));
+  await excluirRegistroComVinculos(doc(colecaoTecnicos, id), "tecnicoId");
 }

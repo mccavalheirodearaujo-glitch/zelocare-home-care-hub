@@ -2,6 +2,7 @@ import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "firebase/fi
 
 import { db } from "@/lib/firebase";
 import { ordenarPorNome } from "@/lib/ordenacao";
+import { gravarRegistroComVinculos, excluirRegistroComVinculos } from "@/lib/vinculos";
 
 /* =========================
    TIPO DE PACIENTE
@@ -220,7 +221,7 @@ const colecaoPacientes = collection(db, "pacientes");
 
 /* CADASTRAR PACIENTE */
 
-export async function salvarPacienteFirestore(paciente: Omit<Paciente, "id">): Promise<Paciente> {
+export async function salvarPacienteFirestore(paciente: Omit<Paciente, "id">, tecnicos?: readonly string[]): Promise<Paciente> {
   const referencia = doc(colecaoPacientes);
 
   const novo: Paciente = {
@@ -230,7 +231,7 @@ export async function salvarPacienteFirestore(paciente: Omit<Paciente, "id">): P
 
   const dados = Object.fromEntries(Object.entries(novo).filter(([, valor]) => valor !== undefined));
 
-  await setDoc(referencia, dados);
+  await gravarRegistroComVinculos(referencia, dados, "pacienteId", tecnicos);
 
   return novo;
 }
@@ -267,12 +268,12 @@ export async function buscarPacienteFirestore(id: string): Promise<Paciente | un
 
 /* ATUALIZAR PACIENTE */
 
-export async function atualizarPacienteFirestore(paciente: Paciente): Promise<void> {
+export async function atualizarPacienteFirestore(paciente: Paciente, tecnicos?: readonly string[]): Promise<void> {
   const referencia = doc(colecaoPacientes, paciente.id);
 
   const dados = Object.fromEntries(Object.entries(paciente).filter(([, valor]) => valor !== undefined));
 
-  await setDoc(referencia, dados);
+  await gravarRegistroComVinculos(referencia, dados, "pacienteId", tecnicos);
 }
 
 /* EXCLUIR PACIENTE */
@@ -280,5 +281,5 @@ export async function atualizarPacienteFirestore(paciente: Paciente): Promise<vo
 export async function excluirPacienteFirestore(id: string): Promise<void> {
   const referencia = doc(colecaoPacientes, id);
 
-  await deleteDoc(referencia);
+  await excluirRegistroComVinculos(referencia, "pacienteId");
 }

@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/button";
 import { SignaturePad } from "@/components/SignaturePad";
 
 import {
-  atualizarPaciente,
-  buscarPaciente,
   definirMensagemPacientes,
   salvarPacienteFirestore,
   atualizarPacienteFirestore,
@@ -24,12 +22,11 @@ import {
 } from "@/lib/pacientes";
 
 import {
-  listarTecnicos,
-  listarTecnicosDoPaciente,
-  vincularTecnicoPaciente,
-  desvincularTecnicoPaciente,
+  listarTecnicosFirestore,
   type Tecnico,
 } from "@/lib/tecnicos";
+
+import { listarVinculosFirestore } from "@/lib/vinculos";
 
 const vazio = {
   nome: "",
@@ -165,7 +162,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   const [erroFirebase, setErroFirebase] = useState("");
   const [carregado, setCarregado] = useState(!pacienteId);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
-  const [pacienteNaNuvem, setPacienteNaNuvem] = useState(false);
 
   /* =========================
      TÉCNICOS
@@ -187,44 +183,26 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
   useEffect(() => {
     let ativo = true;
-    setTecnicos(listarTecnicos());
-
-    if (!pacienteId) {
-      setCarregado(true);
-      return () => {
-        ativo = false;
-      };
-    }
-
     setCarregado(false);
     setNaoEncontrado(false);
     setErroFirebase("");
 
     const carregarPaciente = async () => {
       try {
-        // Pacientes de demonstração e IDs locais antigos não dependem da nuvem.
-        const ehLocal = Boolean(buscarPaciente(pacienteId));
-        const ehLegadoLocal = pacienteId.startsWith("p-");
-        let paciente: Paciente | undefined;
-        let encontradoNaNuvem = false;
-
-        if (ehLocal || ehLegadoLocal) {
-          paciente = buscarPaciente(pacienteId);
-        } else {
-          // Para IDs do Firestore, a nuvem é a fonte principal.
-          // Erros de conexão não são tratados como ausência de cadastro.
-          paciente = await buscarPacienteFirestore(pacienteId);
-          encontradoNaNuvem = Boolean(paciente);
-        }
+        const [equipe, vinculos, paciente] = await Promise.all([
+          listarTecnicosFirestore(), listarVinculosFirestore(),
+          pacienteId ? buscarPacienteFirestore(pacienteId) : Promise.resolve(undefined),
+        ]);
         if (!ativo) return;
-        setPacienteNaNuvem(encontradoNaNuvem);
+        setTecnicos(equipe);
+        if (!pacienteId) return;
         if (!paciente) {
           setNaoEncontrado(true);
           return;
         }
 
         setForm(pacienteParaForm(paciente));
-        const idsVinculados = listarTecnicosDoPaciente(pacienteId);
+        const idsVinculados = vinculos.filter((v) => v.pacienteId === pacienteId).map((v) => v.tecnicoId);
         setTecnicosOriginais(idsVinculados);
         setTecnicosSelecionados(idsVinculados);
       } catch (erro) {
@@ -311,19 +289,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
      SALVAR VÍNCULOS
   ========================= */
 
-  const salvarVinculos = (idPaciente: string) => {
-    const adicionados = tecnicosSelecionados.filter((id) => !tecnicosOriginais.includes(id));
 
-    const removidos = tecnicosOriginais.filter((id) => !tecnicosSelecionados.includes(id));
-
-    adicionados.forEach((tecnicoId) => {
-      vincularTecnicoPaciente(tecnicoId, idPaciente);
-    });
-
-    removidos.forEach((tecnicoId) => {
-      desvincularTecnicoPaciente(tecnicoId, idPaciente);
-    });
-  };
 
   /* =========================
      SALVAR FORMULÁRIO
@@ -331,7 +297,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
 
   const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault();
-    if (salvando) return;
+    if (salvando || !carregado) return;
 
     setErroFirebase("");
     const novosErros = validar(form);
@@ -345,21 +311,15 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
       if (pacienteId) {
         const pacienteAtualizado: Paciente = { ...form, id: pacienteId };
 
-        if (pacienteNaNuvem) {
-          // Aguarda a confirmação do Firestore antes de atualizar a cópia local.
-          await atualizarPacienteFirestore(pacienteAtualizado);
-        }
-        atualizarPaciente(pacienteAtualizado);
-        salvarVinculos(pacienteId);
+        await atualizarPacienteFirestore(pacienteAtualizado, tecnicosSelecionados);
         definirMensagemPacientes("Paciente atualizado com sucesso");
         await navigate({ to: "/pacientes" });
         return;
       }
 
       // Só confirma o cadastro depois da gravação no Firestore.
-      const novo = await salvarPacienteFirestore({ ...form });
-      // Cópia local temporária para preservar o comportamento das outras telas.
-      atualizarPaciente(novo);
+      await salvarPacienteFirestore({ ...form }, tecnicosSelecionados);
+
       setSucesso(true);
       definirMensagemPacientes("Paciente cadastrado com sucesso");
       await navigate({ to: "/pacientes" });
@@ -382,7 +342,7 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
   };
 
   if (!carregado) {
-    return null;
+    return <p role="status" className="text-sm text-muted-foreground">Carregando dados...</p>;
   }
 
   if (editando && erroFirebase && !naoEncontrado) {

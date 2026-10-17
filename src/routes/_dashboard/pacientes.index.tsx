@@ -1,4 +1,4 @@
-import { combinarPorNome } from "@/lib/ordenacao";
+import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -21,15 +21,13 @@ import {
 } from "lucide-react";
 
 import {
-  listarPacientes,
   listarPacientesFirestore,
-  excluirPaciente,
   excluirPacienteFirestore,
   consumirMensagemPacientes,
   type Paciente,
 } from "@/lib/pacientes";
 
-import { listarTecnicos, listarTecnicosDoPaciente, type Tecnico } from "@/lib/tecnicos";
+import { listarTecnicosFirestore, type Tecnico } from "@/lib/tecnicos";
 
 export const Route = createFileRoute("/_dashboard/pacientes/")({
   head: () => ({
@@ -68,6 +66,7 @@ function PacientesPage() {
   const [excluindo, setExcluindo] = useState(false);
 
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
+  const [vinculos, setVinculos] = useState<Vinculo[]>([]);
 
   const [confirmando, setConfirmando] = useState<Paciente | null>(null);
 
@@ -82,9 +81,6 @@ function PacientesPage() {
   useEffect(() => {
     let ativo = true;
 
-    // Preserva os cadastros legados enquanto carrega a nuvem.
-    setPacientes(listarPacientes());
-    setTecnicos(listarTecnicos());
     setMensagem(consumirMensagemPacientes());
 
     const carregar = async () => {
@@ -92,20 +88,18 @@ function PacientesPage() {
       setErroFirestore("");
 
       try {
-        const daNuvem = await listarPacientesFirestore();
+        const [daNuvem, equipe, associacoes] = await Promise.all([
+          listarPacientesFirestore(), listarTecnicosFirestore(), listarVinculosFirestore(),
+        ]);
         if (!ativo) return;
-
-        // O Firestore é a fonte principal quando há IDs repetidos.
-        // Cadastros legados permanecem disponíveis sem reposição de exemplos.
-        const idsDaNuvem = new Set(daNuvem.map((paciente) => paciente.id));
-        const somenteLocais = listarPacientes().filter((paciente) => !idsDaNuvem.has(paciente.id));
-
-        setPacientes(combinarPorNome(somenteLocais, daNuvem));
+        setPacientes(daNuvem);
+        setTecnicos(equipe);
+        setVinculos(associacoes);
       } catch (erro) {
         console.error("Erro ao carregar pacientes do Firestore:", erro);
         if (ativo) {
           setErroFirestore(
-            "Não foi possível carregar os pacientes do Firebase. A lista está mostrando apenas os dados deste navegador.",
+            "Não foi possível carregar os pacientes do Firebase. Atualize a página para tentar novamente.",
           );
         }
       } finally {
@@ -151,7 +145,7 @@ function PacientesPage() {
   const abrirDetalhes = (paciente: Paciente) => {
     setVisualizando(paciente);
 
-    setIdsTecnicosVinculados(listarTecnicosDoPaciente(paciente.id));
+    setIdsTecnicosVinculados(vinculos.filter((v) => v.pacienteId === paciente.id).map((v) => v.tecnicoId));
   };
 
   /* =========================
@@ -174,14 +168,8 @@ function PacientesPage() {
     setErroFirestore("");
 
     try {
-      // Pacientes fictícios (f1...) e cadastros locais antigos (p-...)
-      // não devem ser enviados para exclusão no Firestore.
-      if (!id.startsWith("f") && !id.startsWith("p-")) {
-        await excluirPacienteFirestore(id);
-      }
-
-      // Remove também a cópia local, quando existir.
-      excluirPaciente(id);
+      await excluirPacienteFirestore(id);
+      setVinculos((atuais) => atuais.filter((v) => v.pacienteId !== id));
       setPacientes((atuais) => atuais.filter((paciente) => paciente.id !== id));
       setConfirmando(null);
       setMensagem("Paciente excluído com sucesso.");
@@ -666,9 +654,9 @@ function PacientesPage() {
   ========================= */
 
   const exportarFicha = (paciente: Paciente) => {
-    const ids = listarTecnicosDoPaciente(paciente.id);
+    const ids = vinculos.filter((v) => v.pacienteId === paciente.id).map((v) => v.tecnicoId);
 
-    const nomesTecnicos = listarTecnicos()
+    const nomesTecnicos = tecnicos
       .filter((tecnico) => ids.includes(tecnico.id))
       .map((tecnico) => `Téc. Enfermagem ${tecnico.nome} — ${tecnico.coren || "COREN não informado"}`);
 

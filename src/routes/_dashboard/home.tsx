@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Scale, HeartHandshake, Stethoscope, Plus, Cake } from "lucide-react";
-import { listarPacientes, listarPacientesFirestore } from "@/lib/pacientes";
-import { listarTecnicos, listarTecnicosFirestore } from "@/lib/tecnicos";
-import { combinarPorNome } from "@/lib/ordenacao";
+import { listarPacientesFirestore, type Paciente } from "@/lib/pacientes";
+import { listarTecnicosFirestore, type Tecnico } from "@/lib/tecnicos";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_dashboard/home")({
@@ -30,7 +29,7 @@ function HomePage() {
     tecnicos: 0,
   });
 
-  const [proximosAniversariantes, setProximosAniversariantes] = useState<ReturnType<typeof listarTecnicos>>([]);
+  const [proximosAniversariantes, setProximosAniversariantes] = useState<Tecnico[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -40,11 +39,10 @@ function HomePage() {
       try {
         const [pacientesRemotos, tecnicosRemotos] = await Promise.all([listarPacientesFirestore(), listarTecnicosFirestore()]);
         if (!ativo) return;
-        atualizarHome(combinarPorNome(listarPacientes(), pacientesRemotos), combinarPorNome(listarTecnicos(), tecnicosRemotos));
+        atualizarHome(pacientesRemotos, tecnicosRemotos);
       } catch {
         if (!ativo) return;
-        atualizarHome(listarPacientes(), listarTecnicos());
-        setErro("Não foi possível carregar os dados da nuvem. Os números podem estar incompletos. Atualize a página para tentar novamente.");
+        setErro("Não foi possível carregar os dados do Firebase. Atualize a página para tentar novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -53,7 +51,7 @@ function HomePage() {
     return () => { ativo = false; };
   }, []);
 
-  function atualizarHome(pacientes: ReturnType<typeof listarPacientes>, tecnicos: ReturnType<typeof listarTecnicos>) {
+  function atualizarHome(pacientes: Paciente[], tecnicos: Tecnico[]) {
 
     setCounts({
       processosJudiciais: pacientes.filter((paciente) => paciente.tipoAtendimento === "Processo Judicial").length,
@@ -155,7 +153,7 @@ function HomePage() {
             </div>
 
             <div className="min-w-0">
-              <p className="text-2xl font-bold text-foreground">{carregando ? "—" : valor}</p>
+              <p className="text-2xl font-bold text-foreground">{carregando || erro ? "—" : valor}</p>
 
               <p className="text-sm text-muted-foreground">{label}</p>
             </div>
@@ -166,8 +164,7 @@ function HomePage() {
       {/* AÇÕES RÁPIDAS */}
       <div className="flex flex-wrap gap-3">
         {atalhos.map(({ label, to }) => (
-          <Button asChild className="h-auto shadow-none"><Link
-            key={label}
+          <Button key={label} asChild className="h-auto shadow-none"><Link
             to={to}
             className="
               inline-flex
