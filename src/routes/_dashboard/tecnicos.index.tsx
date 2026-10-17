@@ -1,4 +1,4 @@
-import { combinarPorNome } from "@/lib/ordenacao";
+import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -22,15 +22,12 @@ import {
 
 import {
   consumirMensagemTecnicos,
-  excluirTecnico,
   excluirTecnicoFirestore,
-  listarTecnicos,
   listarTecnicosFirestore,
-  listarPacientesDoTecnico,
   type Tecnico,
 } from "@/lib/tecnicos";
 
-import { listarPacientes, listarPacientesFirestore, type Paciente } from "@/lib/pacientes";
+import { listarPacientesFirestore, type Paciente } from "@/lib/pacientes";
 
 export const Route = createFileRoute("/_dashboard/tecnicos/")({
   head: () => ({
@@ -68,6 +65,7 @@ function TecnicosPage() {
   const [busca, setBusca] = useState("");
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [vinculos, setVinculos] = useState<Vinculo[]>([]);
 
   const [idsPacientesVinculados, setIdsPacientesVinculados] = useState<string[]>([]);
 
@@ -77,24 +75,18 @@ function TecnicosPage() {
     setCarregando(true);
 
     const carregar = async () => {
-      const locais = listarTecnicos();
-      const pacientesLocais = listarPacientes();
       try {
-        const [nuvem, pacientesNuvem] = await Promise.all([listarTecnicosFirestore(), listarPacientesFirestore()]);
+        const [nuvem, pacientesNuvem, associacoes] = await Promise.all([
+          listarTecnicosFirestore(), listarPacientesFirestore(), listarVinculosFirestore(),
+        ]);
         if (!ativo) return;
-        // O Firestore prevalece sobre cópias locais com o mesmo ID.
-        const mapa = new Map(locais.map((item) => [item.id, item]));
-        nuvem.forEach((item) => mapa.set(item.id, item));
-        setTecnicos(combinarPorNome([], Array.from(mapa.values())));
-        const mapaPacientes = new Map(pacientesLocais.map((item) => [item.id, item]));
-        pacientesNuvem.forEach((item) => mapaPacientes.set(item.id, item));
-        setPacientes(combinarPorNome([], Array.from(mapaPacientes.values())));
+        setTecnicos(nuvem);
+        setPacientes(pacientesNuvem);
+        setVinculos(associacoes);
       } catch (erro) {
         console.error("Erro ao carregar técnicos do Firebase:", erro);
         if (!ativo) return;
-        setTecnicos(locais);
-        setPacientes(pacientesLocais);
-        setErroDados("Não foi possível consultar os dados do Firebase. A lista pode estar incompleta.");
+        setErroDados("Não foi possível consultar os dados do Firebase. Atualize a página para tentar novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -105,7 +97,6 @@ function TecnicosPage() {
     };
   }, []);
 
-  const ehTecnicoLocal = (id: string) => listarTecnicos().some((item) => item.id === id);
 
   /* =========================
      BUSCA DE TÉCNICOS
@@ -134,7 +125,7 @@ function TecnicosPage() {
   const abrirDetalhes = (tecnico: Tecnico) => {
     setVisualizando(tecnico);
 
-    setIdsPacientesVinculados(listarPacientesDoTecnico(tecnico.id));
+    setIdsPacientesVinculados(vinculos.filter((v) => v.tecnicoId === tecnico.id).map((v) => v.pacienteId));
   };
 
   /* =========================
@@ -155,13 +146,8 @@ function TecnicosPage() {
     setErroDados("");
     try {
       const id = confirmando.id;
-      if (ehTecnicoLocal(id)) {
-        excluirTecnico(id);
-      } else {
-        // Primeiro confirma a exclusão na nuvem; só depois remove a cópia local.
-        await excluirTecnicoFirestore(id);
-        excluirTecnico(id);
-      }
+      await excluirTecnicoFirestore(id);
+      setVinculos((atuais) => atuais.filter((v) => v.tecnicoId !== id));
       setTecnicos((atuais) => atuais.filter((item) => item.id !== id));
       setConfirmando(null);
       setMensagem("Técnico excluído com sucesso.");

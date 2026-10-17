@@ -3,20 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, Users, UserPlus, X } from "lucide-react";
 
-import { dataNascimentoValida, mascaraData, listarPacientes, type Paciente } from "@/lib/pacientes";
+import { dataNascimentoValida, mascaraData, listarPacientesFirestore, type Paciente } from "@/lib/pacientes";
 
 import {
-  atualizarTecnico,
   atualizarTecnicoFirestore,
-  buscarTecnico,
   buscarTecnicoFirestore,
   definirMensagemTecnicos,
   salvarTecnicoFirestore,
-  listarPacientesDoTecnico,
-  vincularTecnicoPaciente,
-  desvincularTecnicoPaciente,
   type Tecnico,
 } from "@/lib/tecnicos";
+
+import { listarVinculosFirestore } from "@/lib/vinculos";
 
 const vazio: Omit<Tecnico, "id"> = {
   nome: "",
@@ -145,7 +142,10 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   ========================= */
 
   useEffect(() => {
-    setPacientes(listarPacientes());
+    let ativo = true;
+    void listarPacientesFirestore().then((dados) => { if (ativo) setPacientes(dados); })
+      .catch(() => { if (ativo) setErroFirebase("Não foi possível carregar os pacientes do Firebase."); });
+    return () => { ativo = false; };
   }, []);
 
   /* =========================
@@ -160,9 +160,8 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     async function carregar() {
       setCarregando(true);
       setErroFirebase("");
-      const local = buscarTecnico(idTecnico);
       try {
-        const tecnico = local ?? (await buscarTecnicoFirestore(idTecnico));
+        const [tecnico, vinculos] = await Promise.all([buscarTecnicoFirestore(idTecnico), listarVinculosFirestore()]);
         if (!ativo) return;
         if (!tecnico) {
           setNaoEncontrado(true);
@@ -170,7 +169,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
         }
         const { id: _id, ...dados } = tecnico;
         setForm({ ...dados, senha: "" });
-        const vinculados = listarPacientesDoTecnico(idTecnico);
+        const vinculados = vinculos.filter((v) => v.tecnicoId === idTecnico).map((v) => v.pacienteId);
         setPacientesOriginais(vinculados);
         setPacientesSelecionados(vinculados);
         setAlterado(false);
@@ -368,29 +367,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
      SALVAR VÍNCULOS
   ========================= */
 
-  const salvarVinculos = (idDoTecnico: string) => {
-    /*
-      REMOVE vínculos que existiam antes
-      e foram retirados na edição.
-    */
 
-    pacientesOriginais.forEach((pacienteId) => {
-      if (!pacientesSelecionados.includes(pacienteId)) {
-        desvincularTecnicoPaciente(idDoTecnico, pacienteId);
-      }
-    });
-
-    /*
-      CRIA vínculos que não existiam antes
-      e foram adicionados na edição.
-    */
-
-    pacientesSelecionados.forEach((pacienteId) => {
-      if (!pacientesOriginais.includes(pacienteId)) {
-        vincularTecnicoPaciente(idDoTecnico, pacienteId);
-      }
-    });
-  };
 
   /* =========================
      SALVAR
@@ -462,17 +439,11 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     try {
       if (tecnicoId) {
         const tecnicoAtualizado = { ...form, id: tecnicoId, senha: "" };
-        if (buscarTecnico(tecnicoId)) {
-          // Preserva a edição dos cadastros legados.
-          atualizarTecnico(tecnicoAtualizado);
-        } else {
-          await atualizarTecnicoFirestore(tecnicoAtualizado);
-        }
-        salvarVinculos(tecnicoId);
+        await atualizarTecnicoFirestore(tecnicoAtualizado, pacientesSelecionados);
         definirMensagemTecnicos("Técnico atualizado com sucesso");
       } else {
         // Cadastros novos são gravados no Firestore, sem senha.
-        await salvarTecnicoFirestore({ ...form, senha: "" });
+        await salvarTecnicoFirestore({ ...form, senha: "" }, pacientesSelecionados);
         definirMensagemTecnicos("Técnico cadastrado com sucesso");
       }
       setAlterado(false);
