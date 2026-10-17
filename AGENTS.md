@@ -10,6 +10,9 @@
 <!-- LOVABLE:END -->
 
 - Keep Firebase configuration and authentication unchanged during UI finalization; existing cloud and legacy browser records must remain intact.
-- Use the shared browser-safe ordering helpers for all named lists and evolution histories so cloud refreshes and legacy merges follow the same ordering rules.
+- Use the shared browser-safe ordering helpers for all named lists and evolution histories so cloud refreshes follow the same ordering rules.
+- Use Firestore as the only record source in active screens; leave legacy browser records untouched and never migrate them automatically, to avoid mixing demonstration data with real records.
+- Store technician-patient relationships in the Firestore vinculos collection with deterministic pair IDs and batched changes so associations sync across browsers without duplicate links.
+- Preserve TanStack Start with React and TypeScript; do not claim a Node REST backend because published server execution is not a standalone Node service.
 - Never seed or reinsert demonstration records; empty storage must produce empty lists.
 - Use responsive labeled tables for patient and technician lists so all fields and actions remain accessible without horizontal scrolling.
