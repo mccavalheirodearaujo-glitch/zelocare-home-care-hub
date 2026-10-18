@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { HeartPulse } from "lucide-react";
 
 import {
@@ -104,13 +105,13 @@ function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-secondary px-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-xl shadow-primary/10">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 sm:p-8">
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
             <HeartPulse className="h-7 w-7" />
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-primary">ZeloCare</h1>
+          <h1 className="text-3xl font-bold  text-primary">ZeloCare</h1>
 
           <p className="mt-2 text-sm text-muted-foreground">Sistema integrado para gestão de clínicas de Home Care</p>
         </div>
@@ -164,24 +165,24 @@ function LoginPage() {
               checked={lembrar}
               onChange={(e) => setLembrar(e.target.checked)}
               disabled={carregando}
-              className="h-4 w-4 rounded border-input accent-[oklch(0.55_0.13_155)]"
+              className="h-4 w-4 rounded border-input accent-primary"
             />
             Lembrar acesso
           </label>
 
           {erro && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               {erro}
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={carregando}
             className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {carregando ? "Entrando..." : "Entrar"}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

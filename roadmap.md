@@ -7,8 +7,8 @@
 - [x] Fix the technician parent route so list, create, and edit pages render correctly
 - [x] Keep patient actions visible by tightening only the table layout
 - [x] Verify technician CRUD persistence and patient table width in the browser
-- [ ] Use Firestore exclusively in lists, forms, indicators and relationships; preserve legacy browser storage without displaying or migrating it
-- [ ] Remove remaining demonstration lists and replace fixed profile information with authenticated account data
-- [ ] Verify ordering, date filters, compilation and public navigation at desktop, tablet and phone widths
-- [ ] Verify authenticated CRUD and deployed Firestore permissions (requires authorized Firebase access)
-- [ ] Document implemented technologies and architecture/security limitations without adding Node/REST or changing frameworks
+- [x] Use Firestore exclusively in lists, forms, indicators and relationships; preserve legacy browser storage without displaying or migrating it
+- [x] Remove remaining demonstration lists and replace fixed profile information with authenticated account data
+- [x] Verify ordering, date filters, compilation and public navigation at desktop, tablet and phone widths
+- [ ] Verify authenticated CRUD, cross-browser persistence, authenticated layouts and deployed Firestore permissions; identify possible test records for confirmation (blocked by unavailable authorized Firebase session and Console rules access)
+- [x] Document implemented technologies and architecture/security limitations without adding Node/REST or changing frameworks

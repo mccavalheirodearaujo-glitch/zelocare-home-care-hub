@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { compararEvolucoes, dataDoAtendimento } from "@/lib/ordenacao";
 
@@ -103,10 +103,8 @@ export async function listarEvolucoesFirestore(): Promise<Evolucao[]> {
 }
 
 export async function listarEvolucoesDoPacienteFirestore(pacienteId: string): Promise<Evolucao[]> {
-  const evolucoes = await listarEvolucoesFirestore();
-  return evolucoes
-    .filter((evolucao) => evolucao.pacienteId === pacienteId)
-    .sort(compararEvolucoes);
+  const resultado = await getDocs(query(colecaoEvolucoes, where("pacienteId", "==", pacienteId)));
+  return resultado.docs.map((item) => ({ ...item.data(), id: item.id }) as Evolucao).sort(compararEvolucoes);
 }
 
 export async function buscarEvolucaoFirestore(id: string): Promise<Evolucao | undefined> {
@@ -115,5 +113,5 @@ export async function buscarEvolucaoFirestore(id: string): Promise<Evolucao | un
 }
 
 export async function atualizarEvolucaoFirestore(evolucao: Evolucao): Promise<void> {
-  await setDoc(doc(colecaoEvolucoes, evolucao.id), dadosParaFirestore(evolucao));
+  await setDoc(doc(colecaoEvolucoes, evolucao.id), dadosParaFirestore(evolucao), { merge: true });
 }

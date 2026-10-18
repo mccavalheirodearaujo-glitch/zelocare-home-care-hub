@@ -71,6 +71,9 @@ function DashboardLayout() {
     );
   }
 
+  const nomeUsuario = usuario.displayName || usuario.email?.split("@")[0] || "Conta";
+  const iniciais = nomeUsuario.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
+
   return (
     <div className="flex min-h-screen bg-background">
       {menuAberto && (
@@ -151,17 +154,17 @@ function DashboardLayout() {
             >
               <Menu />
             </Button>
-            <h2 className="truncate text-base font-semibold text-foreground sm:text-lg">Olá, Maria Araújo!</h2>
+            <h2 className="truncate text-base font-semibold text-foreground sm:text-lg">Olá, {nomeUsuario}!</h2>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-              MA
+              {iniciais}
             </div>
 
             <div className="hidden text-sm sm:block">
-              <p className="font-medium text-foreground">Maria Araújo</p>
-              <p className="text-xs text-muted-foreground">Gestora</p>
+              <p className="font-medium text-foreground">{nomeUsuario}</p>
+              <p className="text-xs text-muted-foreground">Conta conectada</p>
             </div>
           </div>
         </header>

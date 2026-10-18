@@ -1,28 +1,23 @@
-import { combinarPorNome } from "@/lib/ordenacao";
+
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  listarPacientes,
   listarPacientesFirestore,
   mascaraData,
   dataNascimentoValida,
   type Paciente,
 } from "@/lib/pacientes";
-import { listarTecnicos, listarTecnicosFirestore, type Tecnico } from "@/lib/tecnicos";
+import { listarTecnicosFirestore, type Tecnico } from "@/lib/tecnicos";
 import {
-  atualizarEvolucao,
   atualizarEvolucaoFirestore,
-  buscarEvolucao,
   buscarEvolucaoFirestore,
   definirMensagemEvolucoes,
   salvarEvolucaoFirestore,
   type Evolucao,
 } from "@/lib/evolucoes";
 
-type Form = Pick<Evolucao, "pacienteId" | "data" | "turno" | "tecnicoId" | "descricao" | "status"> & {
-  foto: string;
-};
+type Form = Pick<Evolucao, "pacienteId" | "data" | "turno" | "tecnicoId" | "descricao" | "status">;
 
 const vazio: Form = {
   pacienteId: "",
@@ -31,7 +26,6 @@ const vazio: Form = {
   tecnicoId: "",
   descricao: "",
   status: "Aberta",
-  foto: "",
 };
 
 type Erros = Partial<Record<keyof Form, string>>;
@@ -45,7 +39,6 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
   const [form, setForm] = useState<Form>(vazio);
   const [erros, setErros] = useState<Erros>({});
   const [original, setOriginal] = useState<Evolucao | null>(null);
-  const [registroLocal, setRegistroLocal] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState("");
@@ -61,24 +54,16 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
           listarTecnicosFirestore(),
         ]);
         if (!ativo) return;
-        // Preserva os cadastros legados com prioridade para a nuvem.
-        const mapaPacientes = new Map(listarPacientes().map((item) => [item.id, item]));
-        pacientesRemotos.forEach((item) => mapaPacientes.set(item.id, item));
-        setPacientes(combinarPorNome([], [...mapaPacientes.values()]));
-
-        const mapaTecnicos = new Map(listarTecnicos().map((item) => [item.id, item]));
-        tecnicosRemotos.forEach((item) => mapaTecnicos.set(item.id, item));
-        setTecnicos(combinarPorNome([], [...mapaTecnicos.values()]));
+        setPacientes(pacientesRemotos);
+        setTecnicos(tecnicosRemotos);
 
         if (evolucaoId) {
           const remota = await buscarEvolucaoFirestore(evolucaoId);
           if (!ativo) return;
-          const local = remota ? undefined : buscarEvolucao(evolucaoId);
-          const encontrada = remota ?? local;
+          const encontrada = remota;
           if (!encontrada) {
             setErroGeral("Evolução não encontrada.");
           } else {
-            setRegistroLocal(!remota);
             setOriginal(encontrada);
             setForm({
               pacienteId: encontrada.pacienteId,
@@ -87,7 +72,6 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
               tecnicoId: encontrada.tecnicoId,
               descricao: encontrada.descricao,
               status: encontrada.status,
-              foto: encontrada.foto ?? "",
             });
           }
         }
@@ -141,12 +125,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
       };
       if (evolucaoId && original) {
         const atualizada: Evolucao = { ...dados, id: evolucaoId, criadaEm: original.criadaEm };
-        if (registroLocal) {
-          // Preserva a edição local sem migração automática.
-          atualizarEvolucao(atualizada);
-        } else {
-          await atualizarEvolucaoFirestore(atualizada);
-        }
+        await atualizarEvolucaoFirestore(atualizada);
       } else {
         await salvarEvolucaoFirestore(dados);
       }
@@ -154,7 +133,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
       void navigate({ to: "/evolucoes" });
     } catch (erro) {
       console.error("Erro ao salvar evolução:", erro);
-      setErroGeral(erro instanceof Error ? erro.message : "Não foi possível salvar a evolução no Firebase.");
+      setErroGeral("Não foi possível salvar a evolução no Firebase. Verifique sua conexão e tente novamente.");
     } finally {
       setSalvando(false);
     }
@@ -259,28 +238,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
                 />,
               )}
             </div>
-            <div className="space-y-3 md:col-span-2">
-              <p className="text-sm font-medium text-foreground">Foto</p>
-              {form.foto ? (
-                <div className="flex flex-col items-start gap-3">
-                  <img
-                    src={form.foto}
-                    alt="Foto anexada à evolução"
-                    className="max-h-64 max-w-full rounded-lg border border-border object-contain"
-                  />
-                  <Button variant="ghost"
-                    type="button"
-                    onClick={() => atualizar("foto", "")}
-                    className="rounded-lg border border-input px-3 py-2 text-sm font-medium hover:bg-muted"
-                  >
-                    Remover foto
-                  </Button>
-                </div>
-              ) : null}
-              <p className="text-sm text-muted-foreground">
-                O envio de fotos ficará disponível após configurarmos o armazenamento de imagens no Firebase.
-              </p>
-            </div>
+
           </section>
         </fieldset>
         <div className="flex flex-wrap justify-end gap-3">

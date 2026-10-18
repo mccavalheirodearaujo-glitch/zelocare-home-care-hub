@@ -1,4 +1,4 @@
-import { combinarPorNome, compararEvolucoes } from "@/lib/ordenacao";
+import { compararEvolucoes, dataParaCalendario, dataDoCalendario, filtrarEvolucoesPorPeriodo } from "@/lib/ordenacao";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -6,15 +6,11 @@ import { Eye, Pencil, Plus, Search, UserRound, X } from "lucide-react";
 import {
   consumirMensagemEvolucoes,
   dataParaNumero,
-  listarEvolucoesDoPaciente,
   listarEvolucoesDoPacienteFirestore,
   type Evolucao,
 } from "@/lib/evolucoes";
 import {
-  listarPacientes,
   listarPacientesFirestore,
-  mascaraData,
-  dataNascimentoValida,
   type Paciente,
 } from "@/lib/pacientes";
 
@@ -55,15 +51,10 @@ function EvolucoesPage() {
       try {
         const remotos = await listarPacientesFirestore();
         if (!ativo) return;
-        // Preserva cadastros legados sem inserir exemplos.
-        const mapa = new Map<string, Paciente>();
-        listarPacientes().forEach((paciente) => mapa.set(paciente.id, paciente));
-        remotos.forEach((paciente) => mapa.set(paciente.id, paciente));
-        setPacientes(combinarPorNome([], [...mapa.values()]));
+        setPacientes(remotos);
       } catch (error) {
         console.error("Erro ao carregar pacientes:", error);
         if (ativo) {
-          setPacientes(listarPacientes());
           setErroCarregamento("Não foi possível carregar os pacientes do Firebase. Tente atualizar a página.");
         }
       } finally {
@@ -93,20 +84,13 @@ function EvolucoesPage() {
       try {
         const remotas = await listarEvolucoesDoPacienteFirestore(pacienteId);
         if (!ativo) return;
-        // Preserva evoluções legadas sem duplicar IDs remotos.
-        const mapa = new Map<string, Evolucao>();
-        listarEvolucoesDoPaciente(pacienteId).forEach((evolucao) => mapa.set(evolucao.id, evolucao));
-        remotas.forEach((evolucao) => mapa.set(evolucao.id, evolucao));
-        setEvolucoes(
-          [...mapa.values()].sort(compararEvolucoes),
-        );
+        setEvolucoes(remotas.sort(compararEvolucoes));
       } catch (error) {
         console.error("Erro ao carregar evoluções:", error);
         if (ativo) {
           setErroCarregamento(
             "Não foi possível carregar as evoluções do Firebase. Atualize a página e tente novamente.",
           );
-          setEvolucoes(listarEvolucoesDoPaciente(pacienteId));
         }
       } finally {
         if (ativo) setCarregandoEvolucoes(false);
@@ -133,13 +117,13 @@ function EvolucoesPage() {
   };
 
   const filtrar = () => {
-    if ((inicio && !dataNascimentoValida(inicio)) || (fim && !dataNascimentoValida(fim))) {
+    if ((inicio && dataParaNumero(inicio) === null) || (fim && dataParaNumero(fim) === null)) {
       setErro("Informe datas válidas no formato DD/MM/AAAA.");
       return;
     }
     const inicioNumero = inicio ? dataParaNumero(inicio) : null;
     const fimNumero = fim ? dataParaNumero(fim) : null;
-    if (inicioNumero && fimNumero && inicioNumero > fimNumero) {
+    if (inicioNumero !== null && fimNumero !== null && inicioNumero > fimNumero) {
       setErro("A data inicial não pode ser posterior à data final.");
       return;
     }
@@ -154,13 +138,7 @@ function EvolucoesPage() {
     setErro("");
   };
 
-  const inicioNumero = periodo.inicio ? dataParaNumero(periodo.inicio) : null;
-  const fimNumero = periodo.fim ? dataParaNumero(periodo.fim) : null;
-  const historico = evolucoes.filter((evolucao) => {
-    const data = dataParaNumero(evolucao.data);
-    if (!data) return false;
-    return (!inicioNumero || data >= inicioNumero) && (!fimNumero || data <= fimNumero);
-  });
+  const historico = filtrarEvolucoesPorPeriodo(evolucoes, periodo.inicio, periodo.fim);
   const pacienteSelecionado = pacientes.find((paciente) => paciente.id === pacienteId);
 
   return (
@@ -247,20 +225,18 @@ function EvolucoesPage() {
             <label className="space-y-1.5 text-sm font-medium">
               Data inicial
               <input
-                inputMode="numeric"
-                placeholder="DD/MM/AAAA"
-                value={inicio}
-                onChange={(e) => setInicio(mascaraData(e.target.value))}
+                type="date"
+                value={dataParaCalendario(inicio)}
+                onChange={(e) => setInicio(dataDoCalendario(e.target.value))}
                 className="block w-full rounded-lg border border-input bg-background px-3 py-2.5 font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </label>
             <label className="space-y-1.5 text-sm font-medium">
               Data final
               <input
-                inputMode="numeric"
-                placeholder="DD/MM/AAAA"
-                value={fim}
-                onChange={(e) => setFim(mascaraData(e.target.value))}
+                type="date"
+                value={dataParaCalendario(fim)}
+                onChange={(e) => setFim(dataDoCalendario(e.target.value))}
                 className="block w-full rounded-lg border border-input bg-background px-3 py-2.5 font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </label>
@@ -288,7 +264,7 @@ function EvolucoesPage() {
                 {historico.map((evolucao) => (
                   <article
                     key={evolucao.id}
-                    className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm xl:grid-cols-[minmax(0,1fr)_12rem_auto] xl:items-start"
+                    className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -309,15 +285,7 @@ function EvolucoesPage() {
                         {evolucao.descricao}
                       </p>
                     </div>
-                    {evolucao.foto ? (
-                      <img
-                        src={evolucao.foto}
-                        alt={`Foto da evolução de ${evolucao.paciente}`}
-                        className="h-28 w-full rounded-md border border-border object-cover"
-                      />
-                    ) : (
-                      <div className="hidden md:block" />
-                    )}
+
                     <div className="flex gap-1 md:justify-end">
                       <Link
                         to="/evolucoes/$evolucaoId"
