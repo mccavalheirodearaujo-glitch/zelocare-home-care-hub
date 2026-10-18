@@ -30,3 +30,27 @@ export function compararEvolucoes(
   const porData = (dataDoAtendimento(b.data) ?? 0) - (dataDoAtendimento(a.data) ?? 0);
   return porData || (b.criadaEm ?? 0) - (a.criadaEm ?? 0);
 }
+
+export function dataParaCalendario(data: string): string {
+  if (dataDoAtendimento(data) === null) return "";
+  const [dia, mes, ano] = data.split("/");
+  return `${ano}-${mes}-${dia}`;
+}
+
+export function dataDoCalendario(data: string): string {
+  const [ano, mes, dia] = data.split("-");
+  const brasileira = `${dia}/${mes}/${ano}`;
+  return dataDoAtendimento(brasileira) === null ? "" : brasileira;
+}
+
+export function filtrarEvolucoesPorPeriodo<T extends { data: string }>(
+  registros: readonly T[], inicio: string, fim: string,
+): T[] {
+  const de = inicio ? dataDoAtendimento(inicio) : null;
+  const ate = fim ? dataDoAtendimento(fim) : null;
+  if ((inicio && de === null) || (fim && ate === null) || (de !== null && ate !== null && de > ate)) return [];
+  return registros.filter((item) => {
+    const data = dataDoAtendimento(item.data);
+    return data !== null && (de === null || data >= de) && (ate === null || data <= ate);
+  });
+}
