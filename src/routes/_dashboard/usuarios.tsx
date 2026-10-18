@@ -14,12 +14,7 @@ export const Route = createFileRoute("/_dashboard/usuarios")({
   component: UsuariosPage,
 });
 
-const usuarios = [
-  { nome: "Maria Araújo", email: "maria.araujo@zelocare.com.br", perfil: "Gestora", status: "Ativo" },
-  { nome: "Carlos Mota", email: "carlos.mota@zelocare.com.br", perfil: "Administrativo", status: "Ativo" },
-  { nome: "Ana Beatriz", email: "ana.beatriz@zelocare.com.br", perfil: "Recepção", status: "Ativo" },
-  { nome: "Pedro Henrique", email: "pedro.henrique@zelocare.com.br", perfil: "Financeiro", status: "Inativo" },
-];
+const usuarios: { nome: string; email: string; perfil: string; status: string }[] = [];
 
 function UsuariosPage() {
   return (
@@ -38,6 +33,7 @@ function UsuariosPage() {
             </tr>
           </thead>
           <tbody>
+            {!usuarios.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">Nenhum usuário cadastrado nesta área.</td></tr>}
             {usuarios.map((u) => (
               <tr key={u.email} className="border-b border-border last:border-0 hover:bg-muted/50">
                 <td className="px-6 py-3 font-medium text-foreground">{u.nome}</td>

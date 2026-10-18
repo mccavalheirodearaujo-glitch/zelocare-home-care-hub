@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
-import { buscarEvolucao, buscarEvolucaoFirestore, type Evolucao } from "@/lib/evolucoes";
+import { buscarEvolucaoFirestore, type Evolucao } from "@/lib/evolucoes";
 
 export const Route = createFileRoute("/_dashboard/evolucoes/$evolucaoId/")({
   head: () => ({
@@ -33,14 +33,11 @@ function Detalhes() {
       try {
         const remota = await buscarEvolucaoFirestore(evolucaoId);
         if (!ativo) return;
-        setEvolucao(remota ?? buscarEvolucao(evolucaoId) ?? null);
+        setEvolucao(remota ?? null);
       } catch (error) {
         console.error("Erro ao buscar detalhes da evolução:", error);
         if (!ativo) return;
-        const local = buscarEvolucao(evolucaoId);
-        setEvolucao(local ?? null);
-        if (!local)
-          setErro("Não foi possível carregar a evolução do Firebase. Verifique sua conexão e tente novamente.");
+        setErro("Não foi possível carregar a evolução do Firebase. Verifique sua conexão e tente novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }
