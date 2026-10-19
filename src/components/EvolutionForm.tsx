@@ -94,7 +94,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
     return () => {
       ativo = false;
     };
-  }, [evolucaoId]);
+  }, [evolucaoId, pacienteInicial]);
 
   const tecnicosDoPaciente = useMemo(() => {
     const ids = new Set(vinculos.filter((v) => v.pacienteId === form.pacienteId).map((v) => v.tecnicoId));
@@ -119,6 +119,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
     if (!form.data) novos.data = "Informe a data do atendimento.";
     else if (!dataNascimentoValida(form.data)) novos.data = "Data inválida. Use DD/MM/AAAA.";
     if (!form.tecnicoId) novos.tecnicoId = "Selecione o técnico responsável.";
+    else if (!tecnicosDoPaciente.some((t) => t.id === form.tecnicoId)) novos.tecnicoId = "Este técnico não está vinculado ao paciente.";
     if (!form.descricao.trim()) novos.descricao = "Descreva a evolução.";
     if (Object.keys(novos).length) {
       setErros(novos);
