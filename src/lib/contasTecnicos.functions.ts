@@ -108,7 +108,7 @@ const mensagens: Record<string, string> = {
 
 export const gerenciarContaTecnico = createServerFn({ method: "POST" })
   .inputValidator((d) => entrada.parse(d))
-  .handler(async ({ data }): Promise<{ ok: true; uid?: string } | { ok: false; erro: string }> => {
+  .handler(async ({ data }): Promise<{ ok: true; uid?: string | undefined } | { ok: false; erro: string }> => {
     try {
       await verificarGestora(data.idToken);
       const { token, projeto } = await tokenAdministrativo();
