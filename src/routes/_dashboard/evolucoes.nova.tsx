@@ -21,5 +21,3 @@ function NovaEvolucao() {
   const { paciente } = Route.useSearch();
   return <EvolutionForm pacienteInicial={paciente} />;
 }
-void (0 as unknown as ReturnType<typeof createFileRoute>) && ({
-});
