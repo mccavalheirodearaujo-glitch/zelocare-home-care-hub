@@ -28,12 +28,13 @@ export const Route = createFileRoute("/_dashboard/home")({
 type Aniversariante = {
   id: string;
   nome: string;
-  nascimento: string;
-  proximaData: Date;
+  dia: number;
+  mes: number;
+  diasRestantes: number;
 };
 
-function extrairDiaMes(nascimento: string): { dia: number; mes: number } | null {
-  if (!nascimento) return null;
+function obterDiaMes(nascimento: unknown): { dia: number; mes: number } | null {
+  if (typeof nascimento !== "string") return null;
 
   const valor = nascimento.trim();
 
@@ -41,77 +42,95 @@ function extrairDiaMes(nascimento: string): { dia: number; mes: number } | null 
   let mes: number;
   let ano: number;
 
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(valor)) {
+  // Formato brasileiro: DD/MM/AAAA
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(valor)) {
     const partes = valor.split("/").map(Number);
-    [dia, mes, ano] = partes;
-  } else if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    dia = partes[0];
+    mes = partes[1];
+    ano = partes[2];
+  }
+  // Formato ISO: AAAA-MM-DD
+  else if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(valor)) {
     const partes = valor.split("-").map(Number);
-    [ano, mes, dia] = partes;
+    ano = partes[0];
+    mes = partes[1];
+    dia = partes[2];
   } else {
     return null;
   }
 
-  const data = new Date(ano, mes - 1, dia);
+  const dataOriginal = new Date(ano, mes - 1, dia);
 
-  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) {
+  if (dataOriginal.getFullYear() !== ano || dataOriginal.getMonth() !== mes - 1 || dataOriginal.getDate() !== dia) {
     return null;
   }
 
   return { dia, mes };
 }
 
-function proximaDataAniversario(dia: number, mes: number, hoje: Date): Date {
-  const inicioHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+function calcularDiasAteAniversario(dia: number, mes: number, hoje: Date): number {
+  const anoAtual = hoje.getFullYear();
 
-  let ano = hoje.getFullYear();
+  const hojeUTC = Date.UTC(anoAtual, hoje.getMonth(), hoje.getDate());
+
+  let anoAniversario = anoAtual;
 
   while (true) {
-    const aniversario = new Date(ano, mes - 1, dia);
+    const aniversario = new Date(anoAniversario, mes - 1, dia);
 
-    // Trata também aniversários de 29 de fevereiro.
-    const dataValida = aniversario.getMonth() === mes - 1 && aniversario.getDate() === dia;
+    const dataValida =
+      aniversario.getFullYear() === anoAniversario &&
+      aniversario.getMonth() === mes - 1 &&
+      aniversario.getDate() === dia;
 
-    if (dataValida && aniversario >= inicioHoje) {
-      return aniversario;
+    if (dataValida) {
+      const aniversarioUTC = Date.UTC(anoAniversario, mes - 1, dia);
+
+      if (aniversarioUTC >= hojeUTC) {
+        return Math.round((aniversarioUTC - hojeUTC) / 86400000);
+      }
     }
 
-    ano++;
+    anoAniversario++;
   }
 }
 
-function obterProximosAniversariantes<T extends { id: string; nome: string; nascimento: string }>(
-  pessoas: T[],
-  hoje: Date,
-): Aniversariante[] {
-  return pessoas
-    .map((pessoa) => {
-      const data = extrairDiaMes(pessoa.nascimento);
+function obterProximosAniversariantes<
+  T extends {
+    id: string;
+    nome: string;
+    nascimento: string;
+  },
+>(pessoas: T[], hoje: Date): Aniversariante[] {
+  const aniversariantes: Aniversariante[] = [];
 
-      if (!data) return null;
+  for (const pessoa of pessoas) {
+    const nascimento = obterDiaMes(pessoa.nascimento);
 
-      return {
-        id: pessoa.id,
-        nome: pessoa.nome,
-        nascimento: pessoa.nascimento,
-        proximaData: proximaDataAniversario(data.dia, data.mes, hoje),
-      };
-    })
-    .filter((pessoa): pessoa is Aniversariante => pessoa !== null)
+    if (!nascimento) continue;
+
+    aniversariantes.push({
+      id: pessoa.id,
+      nome: pessoa.nome,
+      dia: nascimento.dia,
+      mes: nascimento.mes,
+      diasRestantes: calcularDiasAteAniversario(nascimento.dia, nascimento.mes, hoje),
+    });
+  }
+
+  return aniversariantes
     .sort((a, b) => {
-      const diferenca = a.proximaData.getTime() - b.proximaData.getTime();
-
-      if (diferenca !== 0) return diferenca;
+      if (a.diasRestantes !== b.diasRestantes) {
+        return a.diasRestantes - b.diasRestantes;
+      }
 
       return a.nome.localeCompare(b.nome, "pt-BR");
     })
     .slice(0, 3);
 }
 
-function formatarDiaMes(data: Date): string {
-  const dia = String(data.getDate()).padStart(2, "0");
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-
-  return `${dia}/${mes}`;
+function formatarDiaMes(dia: number, mes: number) {
+  return String(dia).padStart(2, "0") + "/" + String(mes).padStart(2, "0");
 }
 
 function ListaAniversariantes({
@@ -147,7 +166,7 @@ function ListaAniversariantes({
               </p>
 
               <span className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-primary">
-                {formatarDiaMes(pessoa.proximaData)}
+                {formatarDiaMes(pessoa.dia, pessoa.mes)}
               </span>
             </div>
           ))}
@@ -178,19 +197,30 @@ function HomePage() {
 
     async function carregar() {
       try {
-        const [pacientesRemotos, tecnicosRemotos] = await Promise.all([
-          listarPacientesFirestore(),
-          listarTecnicosFirestore(),
-        ]);
+        const [pacientes, tecnicos] = await Promise.all([listarPacientesFirestore(), listarTecnicosFirestore()]);
 
         if (!ativo) return;
 
-        atualizarHome(pacientesRemotos, tecnicosRemotos);
+        const hoje = new Date();
+
+        setCounts({
+          processosJudiciais: pacientes.filter((paciente: Paciente) => paciente.tipoAtendimento === "Processo Judicial")
+            .length,
+
+          particulares: pacientes.filter((paciente: Paciente) => paciente.tipoAtendimento === "Particular").length,
+
+          tecnicos: tecnicos.length,
+        });
+
+        setAniversariantesTecnicos(obterProximosAniversariantes(tecnicos, hoje));
+
+        setAniversariantesPacientes(obterProximosAniversariantes(pacientes, hoje));
+
         setErro("");
-      } catch (erroCarregamento) {
+      } catch (error) {
         if (!ativo) return;
 
-        console.error("Erro ao carregar a Home:", erroCarregamento);
+        console.error("Erro ao carregar a Home:", error);
 
         setErro("Não foi possível carregar os dados do Firebase. Atualize a página para tentar novamente.");
       } finally {
@@ -204,22 +234,6 @@ function HomePage() {
       ativo = false;
     };
   }, []);
-
-  function atualizarHome(pacientes: Paciente[], tecnicos: Tecnico[]) {
-    setCounts({
-      processosJudiciais: pacientes.filter((paciente) => paciente.tipoAtendimento === "Processo Judicial").length,
-
-      particulares: pacientes.filter((paciente) => paciente.tipoAtendimento === "Particular").length,
-
-      tecnicos: tecnicos.length,
-    });
-
-    const hoje = new Date();
-
-    setAniversariantesTecnicos(obterProximosAniversariantes(tecnicos, hoje));
-
-    setAniversariantesPacientes(obterProximosAniversariantes(pacientes, hoje));
-  }
 
   const cards = [
     {
@@ -303,7 +317,7 @@ function HomePage() {
         ))}
       </div>
 
-      {/* PRÓXIMOS ANIVERSARIANTES */}
+      {/* ANIVERSARIANTES */}
       <section className="rounded-xl border border-border bg-card shadow-sm">
         <div className="flex items-center gap-3 border-b border-border px-6 py-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary">
