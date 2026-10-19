@@ -12,5 +12,12 @@ export const Route = createFileRoute("/_dashboard/evolucoes/nova")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <EvolutionForm />,
+  validateSearch: (search: Record<string, unknown>): { paciente?: string } =>
+    typeof search["paciente"] === "string" && search["paciente"] ? { paciente: search["paciente"] } : {},
+  component: NovaEvolucao,
 });
+
+function NovaEvolucao() {
+  const { paciente } = Route.useSearch();
+  return <EvolutionForm pacienteInicial={paciente} />;
+}

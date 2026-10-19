@@ -1,6 +1,7 @@
 
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
 import { useNavigate } from "@tanstack/react-router";
 import {
   listarPacientesFirestore,
@@ -32,10 +33,11 @@ type Erros = Partial<Record<keyof Form, string>>;
 const inputClass =
   "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
-export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
+export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: string; pacienteInicial?: string | undefined }) {
   const navigate = useNavigate();
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
+  const [vinculos, setVinculos] = useState<Vinculo[]>([]);
   const [form, setForm] = useState<Form>(vazio);
   const [erros, setErros] = useState<Erros>({});
   const [original, setOriginal] = useState<Evolucao | null>(null);
@@ -49,13 +51,18 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
       setCarregando(true);
       setErroGeral("");
       try {
-        const [pacientesRemotos, tecnicosRemotos] = await Promise.all([
+        const [pacientesRemotos, tecnicosRemotos, vinculosRemotos] = await Promise.all([
           listarPacientesFirestore(),
           listarTecnicosFirestore(),
+          listarVinculosFirestore(),
         ]);
         if (!ativo) return;
         setPacientes(pacientesRemotos);
         setTecnicos(tecnicosRemotos);
+        setVinculos(vinculosRemotos);
+        if (!evolucaoId && pacienteInicial && pacientesRemotos.some((p) => p.id === pacienteInicial)) {
+          setForm((atual) => ({ ...atual, pacienteId: pacienteInicial }));
+        }
 
         if (evolucaoId) {
           const remota = await buscarEvolucaoFirestore(evolucaoId);
@@ -87,10 +94,19 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
     return () => {
       ativo = false;
     };
-  }, [evolucaoId]);
+  }, [evolucaoId, pacienteInicial]);
+
+  const tecnicosDoPaciente = useMemo(() => {
+    const ids = new Set(vinculos.filter((v) => v.pacienteId === form.pacienteId).map((v) => v.tecnicoId));
+    return tecnicos.filter((t) => ids.has(t.id));
+  }, [vinculos, tecnicos, form.pacienteId]);
 
   const atualizar = (campo: keyof Form, valor: string) => {
-    setForm((atual) => ({ ...atual, [campo]: valor }) as Form);
+    setForm((atual) =>
+      campo === "pacienteId" && atual.pacienteId !== valor
+        ? { ...atual, pacienteId: valor, tecnicoId: "" }
+        : ({ ...atual, [campo]: valor } as Form),
+    );
     setErros((atuais) => ({ ...atuais, [campo]: undefined }));
     setErroGeral("");
   };
@@ -103,6 +119,7 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
     if (!form.data) novos.data = "Informe a data do atendimento.";
     else if (!dataNascimentoValida(form.data)) novos.data = "Data inválida. Use DD/MM/AAAA.";
     if (!form.tecnicoId) novos.tecnicoId = "Selecione o técnico responsável.";
+    else if (!tecnicosDoPaciente.some((t) => t.id === form.tecnicoId)) novos.tecnicoId = "Este técnico não está vinculado ao paciente.";
     if (!form.descricao.trim()) novos.descricao = "Descreva a evolução.";
     if (Object.keys(novos).length) {
       setErros(novos);
@@ -202,18 +219,24 @@ export function EvolutionForm({ evolucaoId }: { evolucaoId?: string }) {
             {campo(
               "tecnicoId",
               "Técnico responsável",
-              <select
-                className={inputClass}
-                value={form.tecnicoId}
-                onChange={(e) => atualizar("tecnicoId", e.target.value)}
-              >
-                <option value="">Selecione</option>
-                {tecnicos.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-              </select>,
+              <>
+                <select
+                  className={inputClass}
+                  value={form.tecnicoId}
+                  disabled={!form.pacienteId || tecnicosDoPaciente.length === 0}
+                  onChange={(e) => atualizar("tecnicoId", e.target.value)}
+                >
+                  <option value="">{form.pacienteId ? "Selecione" : "Selecione primeiro o paciente"}</option>
+                  {tecnicosDoPaciente.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome}
+                    </option>
+                  ))}
+                </select>
+                {form.pacienteId && !carregando && tecnicosDoPaciente.length === 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">Nenhum técnico vinculado a este paciente.</p>
+                )}
+              </>,
             )}
             {campo(
               "status",
