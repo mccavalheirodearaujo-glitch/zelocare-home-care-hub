@@ -147,6 +147,7 @@ function EvolucoesPage() {
         <h2 className="truncate text-xl font-bold">Evoluções</h2>
         <Link
           to="/evolucoes/nova"
+          search={pacienteId ? { paciente: pacienteId } : {}}
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground sm:px-4"
         >
           <Plus className="h-4 w-4" />
