@@ -1,4 +1,5 @@
 import { compararEvolucoes, dataParaCalendario, dataDoCalendario, filtrarEvolucoesPorPeriodo } from "@/lib/ordenacao";
+import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -254,6 +255,27 @@ function EvolucoesPage() {
               className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted"
             >
               Limpar
+            </Button>
+            <Button variant="ghost"
+              type="button"
+              onClick={() => {
+                if (!periodo.inicio || !periodo.fim) {
+                  setErro("Selecione as datas inicial e final e clique em Filtrar antes de exportar.");
+                  return;
+                }
+                if (!historico.length) {
+                  setErro("Nenhuma evolução encontrada no período selecionado.");
+                  return;
+                }
+                setErro("");
+                void gerarPdfEvolucoes(historico, periodo).catch((e) => {
+                  console.error(e);
+                  setErro("Não foi possível gerar o PDF. Tente novamente.");
+                });
+              }}
+              className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted"
+            >
+              Exportar período em PDF
             </Button>
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
           </div>

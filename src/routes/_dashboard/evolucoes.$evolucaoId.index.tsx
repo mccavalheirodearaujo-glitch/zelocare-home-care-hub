@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { buscarEvolucaoFirestore, type Evolucao } from "@/lib/evolucoes";
@@ -65,14 +66,28 @@ function Detalhes() {
           <ArrowLeft className="h-4 w-4 shrink-0" />
           Voltar
         </Link>
-        <Link
-          to="/evolucoes/$evolucaoId/editar"
-          params={{ evolucaoId }}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-        >
-          <Pencil className="h-4 w-4" />
-          Editar
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              void gerarPdfEvolucoes([evolucao]).catch((e) => {
+                console.error(e);
+                window.alert("Não foi possível gerar o PDF. Tente novamente.");
+              });
+            }}
+            className="inline-flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Exportar PDF
+          </button>
+          <Link
+            to="/evolucoes/$evolucaoId/editar"
+            params={{ evolucaoId }}
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            <Pencil className="h-4 w-4" />
+            Editar
+          </Link>
+        </div>
       </div>
       <article className="rounded-lg border bg-card p-5 shadow-sm sm:p-8">
         <h2 className="break-words text-xl font-bold">Evolução de {evolucao.paciente}</h2>
