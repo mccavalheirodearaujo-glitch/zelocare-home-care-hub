@@ -45,16 +45,16 @@ function obterDiaMes(nascimento: unknown): { dia: number; mes: number } | null {
   // Formato brasileiro: DD/MM/AAAA
   if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(valor)) {
     const partes = valor.split("/").map(Number);
-    dia = partes[0];
-    mes = partes[1];
-    ano = partes[2];
+    dia = partes[0] ?? 0;
+    mes = partes[1] ?? 0;
+    ano = partes[2] ?? 0;
   }
   // Formato ISO: AAAA-MM-DD
   else if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(valor)) {
     const partes = valor.split("-").map(Number);
-    ano = partes[0];
-    mes = partes[1];
-    dia = partes[2];
+    ano = partes[0] ?? 0;
+    mes = partes[1] ?? 0;
+    dia = partes[2] ?? 0;
   } else {
     return null;
   }
