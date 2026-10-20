@@ -144,7 +144,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   useEffect(() => {
     let ativo = true;
     void listarPacientesFirestore().then((dados) => { if (ativo) setPacientes(dados); })
-      .catch(() => { if (ativo) setErroFirebase("Não foi possível carregar os pacientes do Firebase."); });
+      .catch(() => { if (ativo) setErroFirebase("Não foi possível carregar os pacientes."); });
     return () => { ativo = false; };
   }, []);
 
@@ -175,7 +175,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
         setAlterado(false);
       } catch (erro) {
         console.error("Erro ao carregar técnico:", erro);
-        if (ativo) setErroFirebase("Não foi possível carregar o técnico do Firebase.");
+        if (ativo) setErroFirebase("Não foi possível carregar o técnico.");
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -451,7 +451,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     } catch (erro) {
       console.error("Erro ao salvar técnico no Firebase:", erro);
       setErroFirebase(
-        "Não foi possível salvar o técnico. Confira sua conexão e as permissões do Firebase. Nenhum sucesso foi confirmado.",
+        "Não foi possível salvar o técnico. Confira sua conexão e as permissões. Nenhum sucesso foi confirmado.",
       );
     } finally {
       setSalvando(false);
@@ -840,11 +840,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
         ====================== */}
 
         <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-2 text-base font-semibold text-foreground">Acesso ao sistema</h3>
-          <p className="mb-5 text-xs text-muted-foreground">
-            O usuário é apenas uma identificação. O acesso real é gerenciado pelo Firebase Authentication; cadastrar um
-            técnico aqui não cria uma conta de login.
-          </p>
+          <h3 className="mb-5 text-base font-semibold text-foreground">Acesso ao sistema</h3>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {campo(

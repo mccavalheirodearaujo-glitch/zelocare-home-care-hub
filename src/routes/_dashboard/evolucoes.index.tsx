@@ -1,4 +1,5 @@
 import { compararEvolucoes, dataParaCalendario, dataDoCalendario, filtrarEvolucoesPorPeriodo } from "@/lib/ordenacao";
+import { FileDown } from "lucide-react";
 import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -56,7 +57,7 @@ function EvolucoesPage() {
       } catch (error) {
         console.error("Erro ao carregar pacientes:", error);
         if (ativo) {
-          setErroCarregamento("Não foi possível carregar os pacientes do Firebase. Tente atualizar a página.");
+          setErroCarregamento("Não foi possível carregar os pacientes. Tente atualizar a página.");
         }
       } finally {
         if (ativo) setCarregandoPacientes(false);
@@ -90,7 +91,7 @@ function EvolucoesPage() {
         console.error("Erro ao carregar evoluções:", error);
         if (ativo) {
           setErroCarregamento(
-            "Não foi possível carregar as evoluções do Firebase. Atualize a página e tente novamente.",
+            "Não foi possível carregar as evoluções. Atualize a página e tente novamente.",
           );
         }
       } finally {
@@ -273,14 +274,15 @@ function EvolucoesPage() {
                   setErro("Não foi possível gerar o PDF. Tente novamente.");
                 });
               }}
-              className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
             >
+              <FileDown className="h-4 w-4" />
               Exportar período em PDF
             </Button>
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
           </div>
 
-          {carregandoEvolucoes && <p className="text-sm text-muted-foreground">Carregando evoluções do Firebase...</p>}
+          {carregandoEvolucoes && <p className="text-sm text-muted-foreground">Carregando evoluções...</p>}
           {!carregandoEvolucoes && (
             <>
               <div className="space-y-3">

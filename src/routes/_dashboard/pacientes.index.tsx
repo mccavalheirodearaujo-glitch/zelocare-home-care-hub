@@ -1,6 +1,7 @@
 import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { gerarPdfTabela } from "@/lib/pdfEvolucoes";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
@@ -99,7 +100,7 @@ function PacientesPage() {
         console.error("Erro ao carregar pacientes do Firestore:", erro);
         if (ativo) {
           setErroFirestore(
-            "Não foi possível carregar os pacientes do Firebase. Atualize a página para tentar novamente.",
+            "Não foi possível carregar os pacientes. Atualize a página para tentar novamente.",
           );
         }
       } finally {
@@ -175,7 +176,7 @@ function PacientesPage() {
       setMensagem("Paciente excluído com sucesso.");
     } catch (erro) {
       console.error("Erro ao excluir paciente:", erro);
-      setErroFirestore("Não foi possível excluir o paciente no Firebase. Nenhum dado foi removido da lista.");
+      setErroFirestore("Não foi possível excluir o paciente. Nenhum dado foi removido da lista.");
     } finally {
       setExcluindo(false);
     }
@@ -536,117 +537,17 @@ function PacientesPage() {
   const exportarPDF = () => {
     if (pacientes.length === 0) {
       window.alert("Não há pacientes cadastrados para exportar.");
-
       return;
     }
-
-    const linhas = pacientes
-      .map(
-        (paciente) => `
-            <tr>
-
-              <td>
-                <strong>
-                  ${escaparHTML(paciente.nome)}
-                </strong>
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.cpf) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.nascimento) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.tipoAtendimento) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.status) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.responsavel) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(paciente.telefoneResponsavel) || "—"}
-              </td>
-
-              <td>
-                ${escaparHTML(enderecoCompleto(paciente))}
-              </td>
-
-            </tr>
-          `,
-      )
-      .join("");
-
-    const conteudo = `
-      <section class="titulo">
-
-        <h1>
-          Relação de Pacientes
-        </h1>
-
-        <p>
-          ${pacientes.length === 1 ? "1 paciente cadastrado" : `${pacientes.length} pacientes cadastrados`}
-        </p>
-
-      </section>
-
-      <table>
-
-        <thead>
-
-          <tr>
-
-            <th style="width: 13%;">
-              Paciente
-            </th>
-
-            <th style="width: 10%;">
-              CPF
-            </th>
-
-            <th style="width: 9%;">
-              Nascimento
-            </th>
-
-            <th style="width: 11%;">
-              Atendimento
-            </th>
-
-            <th style="width: 8%;">
-              Status
-            </th>
-
-            <th style="width: 11%;">
-              Responsável
-            </th>
-
-            <th style="width: 11%;">
-              Telefone
-            </th>
-
-            <th style="width: 27%;">
-              Endereço
-            </th>
-
-          </tr>
-
-        </thead>
-
-        <tbody>
-          ${linhas}
-        </tbody>
-
-      </table>
-    `;
-
-    abrirRelatorio("Relação de Pacientes", conteudo);
+    void gerarPdfTabela(
+      "Relatório de Pacientes",
+      [
+        { titulo: "Nome", largura: 26 }, { titulo: "CPF", largura: 13 }, { titulo: "Nascimento", largura: 10 },
+        { titulo: "Cidade", largura: 14 }, { titulo: "Atendimento", largura: 14 }, { titulo: "Status", largura: 9 },
+      ],
+      pacientes.map((p) => [p.nome, p.cpf, p.nascimento, p.cidade, p.tipoAtendimento, p.status]),
+      "pacientes",
+    ).catch(() => window.alert("Não foi possível gerar o PDF. Tente novamente."));
   };
 
   /* =========================
@@ -851,7 +752,7 @@ function PacientesPage() {
       )}
 
       {carregandoPacientes && (
-        <p className="text-sm text-muted-foreground">Sincronizando pacientes com o Firebase...</p>
+        <p className="text-sm text-muted-foreground">Carregando pacientes...</p>
       )}
 
       {erroFirestore && (

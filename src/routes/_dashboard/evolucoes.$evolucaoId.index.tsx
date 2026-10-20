@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FileDown } from "lucide-react";
 import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
@@ -38,7 +39,7 @@ function Detalhes() {
       } catch (error) {
         console.error("Erro ao buscar detalhes da evolução:", error);
         if (!ativo) return;
-        setErro("Não foi possível carregar a evolução do Firebase. Verifique sua conexão e tente novamente.");
+        setErro("Não foi possível carregar a evolução. Verifique sua conexão e tente novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -75,8 +76,9 @@ function Detalhes() {
                 window.alert("Não foi possível gerar o PDF. Tente novamente.");
               });
             }}
-            className="inline-flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
+            className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
           >
+            <FileDown className="h-4 w-4" />
             Exportar PDF
           </button>
           <Link
