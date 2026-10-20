@@ -1,4 +1,5 @@
 import { compararEvolucoes, dataParaCalendario, dataDoCalendario, filtrarEvolucoesPorPeriodo } from "@/lib/ordenacao";
+import { FileDown } from "lucide-react";
 import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -273,8 +274,9 @@ function EvolucoesPage() {
                   setErro("Não foi possível gerar o PDF. Tente novamente.");
                 });
               }}
-              className="rounded-lg border border-input px-4 py-2.5 text-sm font-medium hover:bg-muted"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
             >
+              <FileDown className="h-4 w-4" />
               Exportar período em PDF
             </Button>
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}

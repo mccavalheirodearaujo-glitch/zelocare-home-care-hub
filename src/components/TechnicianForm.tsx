@@ -840,11 +840,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
         ====================== */}
 
         <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-2 text-base font-semibold text-foreground">Acesso ao sistema</h3>
-          <p className="mb-5 text-xs text-muted-foreground">
-            O usuário é apenas uma identificação. O acesso real é gerenciado pelo Firebase Authentication; cadastrar um
-            técnico aqui não cria uma conta de login.
-          </p>
+          <h3 className="mb-5 text-base font-semibold text-foreground">Acesso ao sistema</h3>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {campo(
