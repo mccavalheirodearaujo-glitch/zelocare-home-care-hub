@@ -222,7 +222,7 @@ function HomePage() {
 
         console.error("Erro ao carregar a Home:", error);
 
-        setErro("Não foi possível carregar os dados do Firebase. Atualize a página para tentar novamente.");
+        setErro("Não foi possível carregar os dados. Atualize a página para tentar novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }

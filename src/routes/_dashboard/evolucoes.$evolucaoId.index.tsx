@@ -38,7 +38,7 @@ function Detalhes() {
       } catch (error) {
         console.error("Erro ao buscar detalhes da evolução:", error);
         if (!ativo) return;
-        setErro("Não foi possível carregar a evolução do Firebase. Verifique sua conexão e tente novamente.");
+        setErro("Não foi possível carregar a evolução. Verifique sua conexão e tente novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }

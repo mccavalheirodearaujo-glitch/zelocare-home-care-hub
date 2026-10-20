@@ -85,7 +85,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
       } catch (erro) {
         console.error("Erro ao carregar dados das evoluções:", erro);
         if (ativo)
-          setErroGeral("Não foi possível carregar os dados do Firebase. Verifique a conexão e tente novamente.");
+          setErroGeral("Não foi possível carregar os dados. Verifique a conexão e tente novamente.");
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -150,7 +150,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
       void navigate({ to: "/evolucoes" });
     } catch (erro) {
       console.error("Erro ao salvar evolução:", erro);
-      setErroGeral("Não foi possível salvar a evolução no Firebase. Verifique sua conexão e tente novamente.");
+      setErroGeral("Não foi possível salvar a evolução. Verifique sua conexão e tente novamente.");
     } finally {
       setSalvando(false);
     }

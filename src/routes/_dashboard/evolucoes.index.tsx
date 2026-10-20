@@ -56,7 +56,7 @@ function EvolucoesPage() {
       } catch (error) {
         console.error("Erro ao carregar pacientes:", error);
         if (ativo) {
-          setErroCarregamento("Não foi possível carregar os pacientes do Firebase. Tente atualizar a página.");
+          setErroCarregamento("Não foi possível carregar os pacientes. Tente atualizar a página.");
         }
       } finally {
         if (ativo) setCarregandoPacientes(false);
@@ -90,7 +90,7 @@ function EvolucoesPage() {
         console.error("Erro ao carregar evoluções:", error);
         if (ativo) {
           setErroCarregamento(
-            "Não foi possível carregar as evoluções do Firebase. Atualize a página e tente novamente.",
+            "Não foi possível carregar as evoluções. Atualize a página e tente novamente.",
           );
         }
       } finally {
@@ -280,7 +280,7 @@ function EvolucoesPage() {
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
           </div>
 
-          {carregandoEvolucoes && <p className="text-sm text-muted-foreground">Carregando evoluções do Firebase...</p>}
+          {carregandoEvolucoes && <p className="text-sm text-muted-foreground">Carregando evoluções...</p>}
           {!carregandoEvolucoes && (
             <>
               <div className="space-y-3">
