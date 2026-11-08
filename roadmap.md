@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Create the isolated mobile technician environment sharing the existing Firebase; review and approve compatible identity/signature changes first
+- [ ] Enforce technician-only linked-patient access and own-evolution writes in Firebase while preserving administrative access (requires access to current published rules and authorized accounts)
+- [ ] Validate technician login, linked patients, signed evolution creation, administrative readback and denied access with real authorized accounts
+
 - [x] Make dashboard counts and latest evolutions dynamic
 - [x] Standardize patient statuses and fit patient table on desktop
 - [x] Add technician create, list, edit, and delete with localStorage
