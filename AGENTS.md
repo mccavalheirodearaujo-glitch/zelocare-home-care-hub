@@ -16,3 +16,4 @@
 - Preserve TanStack Start with React and TypeScript; do not claim a Node REST backend because published server execution is not a standalone Node service.
 - Never seed or reinsert demonstration records; empty storage must produce empty lists.
 - Use responsive labeled tables for patient and technician lists so all fields and actions remain accessible without horizontal scrolling.
+- Technician access contracts live in a browser-safe module; they are UX checks only and must never replace deployed Firebase authorization rules, because client checks are bypassable.
