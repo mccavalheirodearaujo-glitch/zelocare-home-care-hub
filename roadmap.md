@@ -1,6 +1,7 @@
 # Roadmap
 
-- [ ] Create the isolated mobile technician environment sharing the existing Firebase; review and approve compatible identity/signature changes first
+- [x] Review and approve compatible identity/signature changes; add tested local access contracts without changing administrative flows
+- [ ] Create the isolated mobile technician environment sharing the existing Firebase (blocked at the approved security prerequisite: administrative credentials were not supplied and current published rules are unavailable)
 - [ ] Enforce technician-only linked-patient access and own-evolution writes in Firebase while preserving administrative access (requires access to current published rules and authorized accounts)
 - [ ] Validate technician login, linked patients, signed evolution creation, administrative readback and denied access with real authorized accounts
 
