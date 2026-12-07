@@ -1,3 +1,5 @@
+import { auth } from "@/lib/firebase";
+import { gerenciarContaTecnico } from "@/lib/contasTecnicos.functions";
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -110,6 +112,9 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   const navigate = useNavigate();
 
   const [form, setForm] = useState(vazio);
+  const [cadastroCriadoId, setCadastroCriadoId] = useState<string>();
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [bloquearNovaTentativa, setBloquearNovaTentativa] = useState(false);
 
   const [erros, setErros] = useState<Erros>({});
 
@@ -218,7 +223,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
     setForm((atual) => {
       const usuarioAnteriorGerado = gerarUsuario(atual.nome);
 
-      const usuarioPodeSerAtualizado = !atual.usuario || atual.usuario === usuarioAnteriorGerado;
+      const usuarioPodeSerAtualizado = !atual.authUid && (!atual.usuario || atual.usuario === usuarioAnteriorGerado);
 
       return {
         ...atual,
@@ -374,9 +379,9 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
   ========================= */
 
   const enviar = async (evento: React.FormEvent) => {
-    if (salvando) return;
-    setErroFirebase("");
     evento.preventDefault();
+    if (salvando || bloquearNovaTentativa) return;
+    setErroFirebase("");
 
     const novos: Erros = {};
 
@@ -430,28 +435,54 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
       novos.usuario = "Informe o usuário.";
     }
 
+    if (!form.authUid && (!tecnicoId || form.senha)) {
+      if (!/^zch_[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(form.usuario) || form.usuario.length > 64) {
+        novos.usuario = "Use um usuário válido no formato zch_nome.sobrenome.";
+      }
+      if (form.senha.length < 8 || form.senha.length > 100) {
+        novos.senha = "Informe uma senha de 8 a 100 caracteres.";
+      }
+    }
+
     if (Object.keys(novos).length) {
       setErros(novos);
       return;
     }
 
     setSalvando(true);
+    let idSalvo = tecnicoId ?? cadastroCriadoId;
     try {
-      if (tecnicoId) {
-        const tecnicoAtualizado = { ...form, id: tecnicoId, senha: "" };
-        await atualizarTecnicoFirestore(tecnicoAtualizado, pacientesSelecionados);
-        definirMensagemTecnicos("Técnico atualizado com sucesso");
+      const administradora = auth.currentUser;
+      if (!administradora) throw new Error("Entre novamente no sistema.");
+      const dados = { ...form, senha: "" };
+      if (idSalvo) {
+        await atualizarTecnicoFirestore({ ...dados, id: idSalvo }, pacientesSelecionados);
       } else {
-        // Cadastros novos são gravados no Firestore, sem senha.
-        await salvarTecnicoFirestore({ ...form, senha: "" }, pacientesSelecionados);
-        definirMensagemTecnicos("Técnico cadastrado com sucesso");
+        const novo = await salvarTecnicoFirestore(dados, pacientesSelecionados);
+        idSalvo = novo.id;
+        setCadastroCriadoId(idSalvo);
       }
+      if (!form.authUid && form.senha) {
+        const idToken = await administradora.getIdToken();
+        setBloquearNovaTentativa(true);
+        const resultado = await gerenciarContaTecnico({ data: {
+          acao: "criar", idToken, tecnicoId: idSalvo,
+          usuario: form.usuario, senha: form.senha, nome: form.nome,
+        } });
+        if (!resultado.ok) {
+          setForm((atual) => ({ ...atual, senha: "" }));
+          setErroFirebase(`Cadastro salvo. A criação do acesso não foi confirmada: ${resultado.erro} Confira o cadastro e o Authentication antes de tentar novamente.`);
+          return;
+        }
+        setForm((atual) => ({ ...atual, senha: "", authUid: resultado.uid }));
+      }
+      definirMensagemTecnicos(tecnicoId ? "Técnico atualizado com sucesso" : "Técnico cadastrado com sucesso");
       setAlterado(false);
       void navigate({ to: "/tecnicos" });
     } catch (erro) {
       console.error("Erro ao salvar técnico no Firebase:", erro);
       setErroFirebase(
-        "Não foi possível salvar o técnico. Confira sua conexão e as permissões. Nenhum sucesso foi confirmado.",
+        idSalvo ? "Não foi possível confirmar todas as operações. Confira o cadastro e o Authentication antes de repetir." : "Não foi possível salvar o técnico. Confira sua conexão e as permissões.",
       );
     } finally {
       setSalvando(false);
@@ -849,12 +880,24 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
               <input
                 className={inputClass}
                 autoComplete="username"
+                readOnly={Boolean(form.authUid)}
                 value={form.usuario}
                 onChange={(e) => atualizar("usuario", e.target.value.toLowerCase().replace(/\s+/g, "."))}
               />,
             )}
 
-            {/* Senhas não devem ser armazenadas em cadastros do Firestore. */}
+            {form.authUid ? (
+              <p className="self-center text-sm text-muted-foreground">Conta de acesso vinculada.</p>
+            ) : campo("senha", "Senha", (
+              <div className="space-y-2">
+                <input className={inputClass} type={mostrarSenha ? "text" : "password"}
+                  autoComplete="new-password" value={form.senha} maxLength={100}
+                  onChange={(e) => atualizar("senha", e.target.value)} />
+                <button type="button" className="text-xs text-primary" onClick={() => setMostrarSenha((v) => !v)}>
+                  {mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                </button>
+              </div>
+            ), Boolean(tecnicoId))}
           </div>
         </section>
 
@@ -874,7 +917,7 @@ export function TechnicianForm({ tecnicoId }: { tecnicoId?: string }) {
 
           <Button variant="ghost"
             type="submit"
-            disabled={salvando}
+            disabled={salvando || bloquearNovaTentativa}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {salvando ? "Salvando..." : tecnicoId ? "Salvar alterações" : "Salvar Técnico"}

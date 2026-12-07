@@ -534,7 +534,6 @@ export function PatientForm({ pacienteId }: { pacienteId?: string }) {
                 <SignaturePad value={form.assinatura} onChange={(valor) => atualizar("assinatura", valor)} />
               </Campo>
 
-              <p className="mt-2 text-xs text-muted-foreground">A assinatura é opcional.</p>
             </div>
           </div>
         </section>

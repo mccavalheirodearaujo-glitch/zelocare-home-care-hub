@@ -14,6 +14,9 @@ import { Route as DashboardRouteRouteImport } from './routes/_dashboard/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardEvolucoesRouteImport } from './routes/_dashboard/evolucoes'
 import { Route as DashboardHomeRouteImport } from './routes/_dashboard/home'
+import { Route as DashboardInicioTecnicoRouteImport } from './routes/_dashboard/inicio-tecnico'
+import { Route as DashboardMeusPacientesRouteImport } from './routes/_dashboard/meus-pacientes'
+import { Route as DashboardMinhaAssinaturaRouteImport } from './routes/_dashboard/minha-assinatura'
 import { Route as DashboardPacientesRouteImport } from './routes/_dashboard/pacientes'
 import { Route as DashboardTecnicosRouteImport } from './routes/_dashboard/tecnicos'
 import { Route as DashboardUsuariosRouteImport } from './routes/_dashboard/usuarios'
@@ -53,6 +56,22 @@ const DashboardHomeRoute = DashboardHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardInicioTecnicoRoute = DashboardInicioTecnicoRouteImport.update({
+  id: '/inicio-tecnico',
+  path: '/inicio-tecnico',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardMeusPacientesRoute = DashboardMeusPacientesRouteImport.update({
+  id: '/meus-pacientes',
+  path: '/meus-pacientes',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardMinhaAssinaturaRoute =
+  DashboardMinhaAssinaturaRouteImport.update({
+    id: '/minha-assinatura',
+    path: '/minha-assinatura',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardPacientesRoute = DashboardPacientesRouteImport.update({
   id: '/pacientes',
   path: '/pacientes',
@@ -133,6 +152,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/evolucoes': typeof DashboardEvolucoesRouteWithChildren
   '/home': typeof DashboardHomeRoute
+  '/inicio-tecnico': typeof DashboardInicioTecnicoRoute
+  '/meus-pacientes': typeof DashboardMeusPacientesRoute
+  '/minha-assinatura': typeof DashboardMinhaAssinaturaRoute
   '/pacientes': typeof DashboardPacientesRouteWithChildren
   '/tecnicos': typeof DashboardTecnicosRouteWithChildren
   '/usuarios': typeof DashboardUsuariosRoute
@@ -152,6 +174,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/home': typeof DashboardHomeRoute
+  '/inicio-tecnico': typeof DashboardInicioTecnicoRoute
+  '/meus-pacientes': typeof DashboardMeusPacientesRoute
+  '/minha-assinatura': typeof DashboardMinhaAssinaturaRoute
   '/usuarios': typeof DashboardUsuariosRoute
   '/vinculos': typeof DashboardVinculosRoute
   '/evolucoes/nova': typeof DashboardEvolucoesNovaRoute
@@ -172,6 +197,9 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_dashboard/evolucoes': typeof DashboardEvolucoesRouteWithChildren
   '/_dashboard/home': typeof DashboardHomeRoute
+  '/_dashboard/inicio-tecnico': typeof DashboardInicioTecnicoRoute
+  '/_dashboard/meus-pacientes': typeof DashboardMeusPacientesRoute
+  '/_dashboard/minha-assinatura': typeof DashboardMinhaAssinaturaRoute
   '/_dashboard/pacientes': typeof DashboardPacientesRouteWithChildren
   '/_dashboard/tecnicos': typeof DashboardTecnicosRouteWithChildren
   '/_dashboard/usuarios': typeof DashboardUsuariosRoute
@@ -194,6 +222,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/evolucoes'
     | '/home'
+    | '/inicio-tecnico'
+    | '/meus-pacientes'
+    | '/minha-assinatura'
     | '/pacientes'
     | '/tecnicos'
     | '/usuarios'
@@ -213,6 +244,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/home'
+    | '/inicio-tecnico'
+    | '/meus-pacientes'
+    | '/minha-assinatura'
     | '/usuarios'
     | '/vinculos'
     | '/evolucoes/nova'
@@ -232,6 +266,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/_dashboard/evolucoes'
     | '/_dashboard/home'
+    | '/_dashboard/inicio-tecnico'
+    | '/_dashboard/meus-pacientes'
+    | '/_dashboard/minha-assinatura'
     | '/_dashboard/pacientes'
     | '/_dashboard/tecnicos'
     | '/_dashboard/usuarios'
@@ -289,6 +326,27 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof DashboardHomeRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/_dashboard/inicio-tecnico': {
+      id: '/_dashboard/inicio-tecnico'
+      path: '/inicio-tecnico'
+      fullPath: '/inicio-tecnico'
+      preLoaderRoute: typeof DashboardInicioTecnicoRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/_dashboard/meus-pacientes': {
+      id: '/_dashboard/meus-pacientes'
+      path: '/meus-pacientes'
+      fullPath: '/meus-pacientes'
+      preLoaderRoute: typeof DashboardMeusPacientesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/_dashboard/minha-assinatura': {
+      id: '/_dashboard/minha-assinatura'
+      path: '/minha-assinatura'
+      fullPath: '/minha-assinatura'
+      preLoaderRoute: typeof DashboardMinhaAssinaturaRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/_dashboard/pacientes': {
@@ -445,6 +503,9 @@ const DashboardTecnicosRouteWithChildren =
 interface DashboardRouteRouteChildren {
   DashboardEvolucoesRoute: typeof DashboardEvolucoesRouteWithChildren
   DashboardHomeRoute: typeof DashboardHomeRoute
+  DashboardInicioTecnicoRoute: typeof DashboardInicioTecnicoRoute
+  DashboardMeusPacientesRoute: typeof DashboardMeusPacientesRoute
+  DashboardMinhaAssinaturaRoute: typeof DashboardMinhaAssinaturaRoute
   DashboardPacientesRoute: typeof DashboardPacientesRouteWithChildren
   DashboardTecnicosRoute: typeof DashboardTecnicosRouteWithChildren
   DashboardUsuariosRoute: typeof DashboardUsuariosRoute
@@ -454,6 +515,9 @@ interface DashboardRouteRouteChildren {
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardEvolucoesRoute: DashboardEvolucoesRouteWithChildren,
   DashboardHomeRoute: DashboardHomeRoute,
+  DashboardInicioTecnicoRoute: DashboardInicioTecnicoRoute,
+  DashboardMeusPacientesRoute: DashboardMeusPacientesRoute,
+  DashboardMinhaAssinaturaRoute: DashboardMinhaAssinaturaRoute,
   DashboardPacientesRoute: DashboardPacientesRouteWithChildren,
   DashboardTecnicosRoute: DashboardTecnicosRouteWithChildren,
   DashboardUsuariosRoute: DashboardUsuariosRoute,

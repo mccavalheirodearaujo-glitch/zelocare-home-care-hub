@@ -1,0 +1,454 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function administradora() {
+      return request.auth != null
+        && request.auth.uid == "ujUV7cr9KVZrmt4UFU993UrsUOk2";
+    }
+
+    function tecnicoId() {
+      return request.auth.token.get("tecnicoId", "");
+    }
+
+    function caminhoTecnico() {
+      return /databases/$(database)/documents/tecnicos/$(tecnicoId());
+    }
+
+    function tecnicoAutorizado() {
+      return request.auth != null
+        && !administradora()
+        && request.auth.token.get("papel", "") == "tecnico"
+        && tecnicoId() is string
+        && tecnicoId().matches('^[a-zA-Z0-9-]+$')
+        && exists(caminhoTecnico())
+        && get(caminhoTecnico()).data.get("authUid", "") == request.auth.uid;
+    }
+
+    function pacienteVinculado(pacienteId) {
+      let idVinculo = tecnicoId() + "_" + pacienteId;
+
+      return pacienteId is string
+        && pacienteId.matches('^[a-zA-Z0-9-]+$')
+        && exists(/databases/$(database)/documents/vinculos/$(idVinculo))
+        && get(/databases/$(database)/documents/vinculos/$(idVinculo)).data.tecnicoId == tecnicoId()
+        && get(/databases/$(database)/documents/vinculos/$(idVinculo)).data.pacienteId == pacienteId;
+    }
+
+    function evolucaoPropria(dados) {
+      return dados.tecnicoId == tecnicoId()
+        && dados.autorUid == request.auth.uid;
+    }
+
+    // CONTROLE DE EVOLUÇÕES ABERTAS
+
+    function caminhoControle() {
+      return /databases/$(database)/documents/controleEvolucoes/$(tecnicoId());
+    }
+
+    function semEvolucaoAberta() {
+      return !exists(caminhoControle())
+        || get(caminhoControle()).data.evolucaoAbertaId == "";
+    }
+
+    function controleDepois(id) {
+      return existsAfter(caminhoControle())
+        && getAfter(caminhoControle()).data.evolucaoAbertaId == id;
+    }
+
+    function controleAtual(id) {
+      return exists(caminhoControle())
+        && get(caminhoControle()).data.evolucaoAbertaId == id;
+    }
+
+    function controleValido(dados) {
+      return dados.keys().hasAll([
+          "tecnicoId",
+          "evolucaoAbertaId"
+        ])
+        && dados.keys().hasOnly([
+          "tecnicoId",
+          "evolucaoAbertaId"
+        ])
+        && dados.tecnicoId == tecnicoId()
+        && dados.evolucaoAbertaId is string;
+    }
+
+    function aberturaValida(id) {
+      let caminho = /databases/$(database)/documents/evolucoes/$(id);
+
+      return id.matches('^[a-zA-Z0-9-]+$')
+        && !exists(caminho)
+        && existsAfter(caminho)
+        && evolucaoPropria(getAfter(caminho).data)
+        && getAfter(caminho).data.status == "Aberta";
+    }
+
+    function conclusaoValida(id) {
+      let caminho = /databases/$(database)/documents/evolucoes/$(id);
+
+      return id != ""
+        && exists(caminho)
+        && existsAfter(caminho)
+        && evolucaoPropria(get(caminho).data)
+        && get(caminho).data.status == "Aberta"
+        && getAfter(caminho).data.status == "Concluída";
+    }
+
+    function tecnicoSemPendencia(id) {
+      let caminho = /databases/$(database)/documents/controleEvolucoes/$(id);
+
+      return !exists(caminho)
+        || get(caminho).data.evolucaoAbertaId == "";
+    }
+
+    // VALIDAÇÃO DAS IMAGENS
+
+    function fotoValida(foto) {
+      return foto is string
+        && foto.size() <= 180000
+        && foto.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
+
+    function fotosValidas(fotos) {
+      return fotos is list
+        && fotos.size() <= 3
+        && (fotos.size() < 1 || fotoValida(fotos[0]))
+        && (fotos.size() < 2 || fotoValida(fotos[1]))
+        && (fotos.size() < 3 || fotoValida(fotos[2]));
+    }
+
+    function assinaturaValida(assinatura) {
+      return assinatura is string
+        && assinatura.size() <= 150000
+        && assinatura.matches('^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
+
+    function assinaturaDaEvolucaoValida(dados) {
+      let cadastro = get(caminhoTecnico()).data;
+
+      return (
+        dados.status == "Aberta"
+        && dados.assinatura == null
+        && dados.coren == ""
+      ) || (
+        dados.status == "Concluída"
+        && assinaturaValida(dados.assinatura)
+        && dados.assinatura == cadastro.get("assinatura", null)
+        && dados.coren == cadastro.get("coren", "")
+      );
+    }
+
+    // VALIDAÇÃO DAS EVOLUÇÕES
+
+    function evolucaoValida(dados) {
+      return dados.keys().hasAll([
+          "id",
+          "pacienteId",
+          "paciente",
+          "tecnicoId",
+          "tecnico",
+          "data",
+          "turno",
+          "descricao",
+          "status",
+          "criadaEm",
+          "autorUid",
+          "registradaEm",
+          "atualizadaEm",
+          "concluidaEm",
+          "fotos",
+          "assinatura",
+          "coren"
+        ])
+        && dados.keys().hasOnly([
+          "id",
+          "pacienteId",
+          "paciente",
+          "tecnicoId",
+          "tecnico",
+          "data",
+          "turno",
+          "descricao",
+          "status",
+          "criadaEm",
+          "autorUid",
+          "registradaEm",
+          "atualizadaEm",
+          "concluidaEm",
+          "fotos",
+          "assinatura",
+          "coren"
+        ])
+        && dados.id is string
+        && dados.pacienteId is string
+        && dados.paciente is string
+        && dados.paciente.size() <= 300
+        && dados.tecnicoId is string
+        && dados.tecnico is string
+        && dados.tecnico.size() <= 300
+        && dados.autorUid is string
+        && dados.data is string
+        && dados.data.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+        && dados.turno in ["Manhã", "Tarde", "Noite"]
+        && dados.status in ["Aberta", "Concluída"]
+        && dados.descricao is string
+        && dados.descricao.size() > 0
+        && dados.descricao.size() <= 50000
+        && dados.criadaEm is int
+        && dados.registradaEm is timestamp
+        && dados.atualizadaEm == request.time
+        && dados.coren is string
+        && dados.coren.size() <= 100
+        && fotosValidas(dados.fotos)
+        && (
+          (
+            dados.status == "Aberta"
+            && dados.concluidaEm == null
+          ) || (
+            dados.status == "Concluída"
+            && dados.concluidaEm == request.time
+          )
+        );
+    }
+
+    // ACESSO GERAL DA ADMINISTRADORA
+
+    match /{colecao}/{documento=**} {
+
+      allow read: if administradora();
+
+      allow write: if administradora()
+        && colecao != "vinculos"
+        && colecao != "tecnicos"
+        && colecao != "pacientes"
+        && colecao != "controleEvolucoes"
+        && colecao != "evolucoes";
+    }
+
+    // TÉCNICOS
+
+    match /tecnicos/{id} {
+
+      allow get: if tecnicoAutorizado()
+        && id == tecnicoId();
+
+      allow create: if administradora();
+
+      allow update: if administradora()
+        && (
+          request.resource.data.get("authUid", "")
+            == resource.data.get("authUid", "")
+          || tecnicoSemPendencia(id)
+        )
+        && request.resource.data.get("assinatura", null)
+          == resource.data.get("assinatura", null);
+
+      allow update: if tecnicoAutorizado()
+        && id == tecnicoId()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(["assinatura"])
+        && assinaturaValida(request.resource.data.assinatura);
+
+      allow delete: if administradora()
+        && tecnicoSemPendencia(id);
+    }
+
+    function pacienteProtegidoDepois(pacienteId) {
+      return pacienteId is string
+        && pacienteId.matches('^[a-zA-Z0-9-]+$')
+        && getAfter(/databases/$(database)/documents/pacientes/$(pacienteId)).data.possuiEvolucoes == true;
+    }
+
+    // PACIENTES
+
+    match /pacientes/{id} {
+
+      allow get: if tecnicoAutorizado()
+        && pacienteVinculado(id);
+
+      allow create: if administradora()
+        && request.resource.data.get("possuiEvolucoes", false) is bool;
+
+      allow update: if administradora()
+        && request.resource.data.get("possuiEvolucoes", false) is bool
+        && (resource.data.get("possuiEvolucoes", false) != true
+          || request.resource.data.get("possuiEvolucoes", false) == true);
+
+      allow update: if tecnicoAutorizado()
+        && pacienteVinculado(id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["possuiEvolucoes"])
+        && request.resource.data.possuiEvolucoes == true;
+
+      allow delete: if administradora()
+        && resource.data.get("possuiEvolucoes", true) == false;
+    }
+
+    // VÍNCULOS
+
+    match /vinculos/{id} {
+
+      allow get, list: if tecnicoAutorizado()
+        && resource.data.tecnicoId == tecnicoId();
+
+      allow create: if administradora();
+
+      allow update: if administradora()
+        && (
+          request.resource.data == resource.data
+          || tecnicoSemPendencia(resource.data.tecnicoId)
+        );
+
+      allow delete: if administradora()
+        && tecnicoSemPendencia(resource.data.tecnicoId);
+    }
+
+    // CONTROLE DAS PENDÊNCIAS
+
+    match /controleEvolucoes/{id} {
+
+      allow get: if tecnicoAutorizado()
+        && id == tecnicoId();
+
+      allow list: if false;
+
+      allow create: if tecnicoAutorizado()
+        && id == tecnicoId()
+        && controleValido(request.resource.data)
+        && aberturaValida(
+          request.resource.data.evolucaoAbertaId
+        );
+
+      allow update: if tecnicoAutorizado()
+        && id == tecnicoId()
+        && controleValido(request.resource.data)
+        && (
+          (
+            resource.data.evolucaoAbertaId == ""
+            && aberturaValida(
+              request.resource.data.evolucaoAbertaId
+            )
+          ) || (
+            request.resource.data.evolucaoAbertaId == ""
+            && conclusaoValida(
+              resource.data.evolucaoAbertaId
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // EVOLUÇÕES
+
+    match /evolucoes/{id} {
+
+      // Criação administrativa sem assinatura de terceiros
+
+      allow create: if administradora()
+        && evolucaoValida(request.resource.data)
+        && pacienteProtegidoDepois(request.resource.data.pacienteId)
+        && request.resource.data.id == id
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.registradaEm == request.time
+        && request.resource.data.assinatura == null
+        && request.resource.data.coren == "";
+
+      // Administração altera somente seus registros abertos
+
+      allow update: if administradora()
+        && resource.data.get("autorUid", "") == request.auth.uid
+        && request.resource.data.autorUid == request.auth.uid
+        && resource.data.status == "Aberta"
+        && evolucaoValida(request.resource.data)
+        && pacienteProtegidoDepois(request.resource.data.pacienteId)
+        && request.resource.data.id == id
+        && request.resource.data.assinatura == null
+        && request.resource.data.coren == ""
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "pacienteId",
+            "paciente",
+            "tecnicoId",
+            "tecnico",
+            "data",
+            "turno",
+            "descricao",
+            "status",
+            "fotos",
+            "atualizadaEm",
+            "concluidaEm"
+          ]);
+
+      // Técnico consulta somente seus registros vinculados
+
+      allow get, list: if tecnicoAutorizado()
+        && evolucaoPropria(resource.data)
+        && pacienteVinculado(resource.data.pacienteId);
+
+      // Técnico cria uma evolução
+
+      allow create: if tecnicoAutorizado()
+        && evolucaoValida(request.resource.data)
+        && pacienteProtegidoDepois(request.resource.data.pacienteId)
+        && request.resource.data.id == id
+        && evolucaoPropria(request.resource.data)
+        && pacienteVinculado(
+          request.resource.data.pacienteId
+        )
+        && request.resource.data.tecnico
+          == get(caminhoTecnico()).data.nome
+        && request.resource.data.paciente
+          == get(/databases/$(database)/documents/pacientes/$(request.resource.data.pacienteId)).data.nome
+        && request.resource.data.registradaEm == request.time
+        && assinaturaDaEvolucaoValida(request.resource.data)
+        && semEvolucaoAberta()
+        && (
+          (
+            request.resource.data.status == "Aberta"
+            && controleDepois(id)
+          ) || (
+            request.resource.data.status == "Concluída"
+            && (
+              !existsAfter(caminhoControle())
+              || controleDepois("")
+            )
+          )
+        );
+
+      // Técnico altera ou conclui seu registro aberto
+
+      allow update: if tecnicoAutorizado()
+        && evolucaoPropria(resource.data)
+        && pacienteVinculado(resource.data.pacienteId)
+        && resource.data.status == "Aberta"
+        && controleAtual(id)
+        && evolucaoValida(request.resource.data)
+        && pacienteProtegidoDepois(request.resource.data.pacienteId)
+        && assinaturaDaEvolucaoValida(request.resource.data)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "descricao",
+            "status",
+            "fotos",
+            "assinatura",
+            "coren",
+            "atualizadaEm",
+            "concluidaEm"
+          ])
+        && (
+          (
+            request.resource.data.status == "Aberta"
+            && controleDepois(id)
+          ) || (
+            request.resource.data.status == "Concluída"
+            && controleDepois("")
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

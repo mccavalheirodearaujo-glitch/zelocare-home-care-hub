@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
@@ -9,7 +8,8 @@ import {
   dataNascimentoValida,
   type Paciente,
 } from "@/lib/pacientes";
-import { listarTecnicosFirestore, type Tecnico } from "@/lib/tecnicos";
+import { auth } from "@/lib/firebase";
+import { listarTecnicosFirestore, obterTecnicoLogadoFirestore, type Tecnico } from "@/lib/tecnicos";
 import {
   atualizarEvolucaoFirestore,
   buscarEvolucaoFirestore,
@@ -19,6 +19,34 @@ import {
 } from "@/lib/evolucoes";
 
 type Form = Pick<Evolucao, "pacienteId" | "data" | "turno" | "tecnicoId" | "descricao" | "status">;
+
+async function comprimirFoto(arquivo: File): Promise<string> {
+  if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type) || arquivo.size > 15 * 1024 * 1024) {
+    throw new Error("Selecione uma imagem JPG, PNG ou WebP de até 15 MB.");
+  }
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const imagem = new Image();
+    imagem.src = url;
+    await imagem.decode();
+    const canvas = document.createElement("canvas");
+    const escala = Math.min(1, 1200 / Math.max(imagem.width, imagem.height));
+    canvas.width = Math.max(1, Math.round(imagem.width * escala));
+    canvas.height = Math.max(1, Math.round(imagem.height * escala));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível preparar a imagem.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+    for (const qualidade of [0.8, 0.6, 0.4, 0.25]) {
+      const resultado = canvas.toDataURL("image/jpeg", qualidade);
+      if (resultado.length <= 180000) return resultado;
+    }
+    throw new Error("Imagem muito grande. Escolha uma imagem menor.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 const vazio: Form = {
   pacienteId: "",
@@ -44,19 +72,52 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState("");
+  const [tecnicoLogado, setTecnicoLogado] = useState<Tecnico | undefined>();
+  const [pronto, setPronto] = useState(false);
+  const [fotos, setFotos] = useState<string[]>([]);
+  const [processandoFotos, setProcessandoFotos] = useState(false);
+  const bloqueado = Boolean(original && (original.status === "Concluída" || (!tecnicoLogado && original.autorUid !== auth.currentUser?.uid)));
+
+  async function adicionarFotos(arquivos: FileList | null) {
+    if (!arquivos || processandoFotos || salvando || bloqueado) return;
+    const selecionadas = Array.from(arquivos);
+    if (fotos.length + selecionadas.length > 3) {
+      setErroGeral("É possível incluir até três fotos por evolução.");
+      return;
+    }
+    setProcessandoFotos(true);
+    setErroGeral("");
+    try {
+      const novas = await Promise.all(selecionadas.map(comprimirFoto));
+      setFotos((atuais) => [...atuais, ...novas]);
+    } catch (erro) {
+      setErroGeral(erro instanceof Error ? erro.message : "Não foi possível carregar a imagem.");
+    } finally {
+      setProcessandoFotos(false);
+    }
+  }
 
   useEffect(() => {
     let ativo = true;
     async function carregar() {
       setCarregando(true);
+      setPronto(false);
+      setOriginal(null);
+      setForm(vazio);
+      setFotos([]);
+      setTecnicoLogado(undefined);
       setErroGeral("");
       try {
+        const uid = auth.currentUser?.uid;
+        const conectado = await obterTecnicoLogadoFirestore();
         const [pacientesRemotos, tecnicosRemotos, vinculosRemotos] = await Promise.all([
           listarPacientesFirestore(),
           listarTecnicosFirestore(),
           listarVinculosFirestore(),
         ]);
-        if (!ativo) return;
+        if (!ativo || auth.currentUser?.uid !== uid) return;
+        setTecnicoLogado(conectado);
+        setForm({ ...vazio, tecnicoId: conectado?.id ?? "" });
         setPacientes(pacientesRemotos);
         setTecnicos(tecnicosRemotos);
         setVinculos(vinculosRemotos);
@@ -66,12 +127,14 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
 
         if (evolucaoId) {
           const remota = await buscarEvolucaoFirestore(evolucaoId);
-          if (!ativo) return;
+          if (!ativo || auth.currentUser?.uid !== uid) return;
           const encontrada = remota;
           if (!encontrada) {
             setErroGeral("Evolução não encontrada.");
+            return;
           } else {
             setOriginal(encontrada);
+            setFotos(encontrada.fotos ?? []);
             setForm({
               pacienteId: encontrada.pacienteId,
               data: encontrada.data,
@@ -82,6 +145,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
             });
           }
         }
+        setPronto(true);
       } catch (erro) {
         console.error("Erro ao carregar dados das evoluções:", erro);
         if (ativo)
@@ -102,9 +166,10 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
   }, [vinculos, tecnicos, form.pacienteId]);
 
   const atualizar = (campo: keyof Form, valor: string) => {
+    if (!pronto || bloqueado || (tecnicoLogado && (campo === "tecnicoId" || (evolucaoId && campo === "pacienteId")))) return;
     setForm((atual) =>
       campo === "pacienteId" && atual.pacienteId !== valor
-        ? { ...atual, pacienteId: valor, tecnicoId: "" }
+        ? { ...atual, pacienteId: valor, tecnicoId: tecnicoLogado?.id ?? "" }
         : ({ ...atual, [campo]: valor } as Form),
     );
     setErros((atuais) => ({ ...atuais, [campo]: undefined }));
@@ -113,7 +178,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
 
   const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault();
-    if (salvando || carregando) return;
+    if (processandoFotos || salvando || carregando || !pronto || bloqueado || (evolucaoId && !original)) return;
     const novos: Erros = {};
     if (!form.pacienteId) novos.pacienteId = "Selecione o paciente.";
     if (!form.data) novos.data = "Informe a data do atendimento.";
@@ -137,11 +202,12 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
     try {
       const dados = {
         ...form,
+        fotos,
         paciente: paciente.nome,
         tecnico: tecnico.nome,
       };
       if (evolucaoId && original) {
-        const atualizada: Evolucao = { ...dados, id: evolucaoId, criadaEm: original.criadaEm };
+        const atualizada: Evolucao = { ...original, ...dados, id: evolucaoId, criadaEm: original.criadaEm };
         await atualizarEvolucaoFirestore(atualizada);
       } else {
         await salvarEvolucaoFirestore(dados);
@@ -150,7 +216,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
       void navigate({ to: "/evolucoes" });
     } catch (erro) {
       console.error("Erro ao salvar evolução:", erro);
-      setErroGeral("Não foi possível salvar a evolução. Verifique sua conexão e tente novamente.");
+      setErroGeral(erro instanceof Error && !("code" in erro) ? erro.message : "Não foi possível salvar a evolução. Verifique sua conexão e tente novamente.");
     } finally {
       setSalvando(false);
     }
@@ -173,8 +239,9 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
           {erroGeral}
         </p>
       )}
+      {bloqueado && <p className="text-sm text-muted-foreground">Este registro não pode ser alterado por este usuário.</p>}
       <form onSubmit={enviar} className="space-y-6" noValidate>
-        <fieldset disabled={carregando || salvando} className="contents">
+        <fieldset disabled={carregando || salvando || !pronto || bloqueado} className="contents">
           <section className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-6 shadow-sm md:grid-cols-2">
             {campo(
               "pacienteId",
@@ -182,6 +249,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
               <select
                 className={inputClass}
                 value={form.pacienteId}
+                disabled={Boolean(tecnicoLogado && evolucaoId)}
                 onChange={(e) => atualizar("pacienteId", e.target.value)}
               >
                 <option value="">Selecione</option>
@@ -200,6 +268,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
                 inputMode="numeric"
                 placeholder="DD/MM/AAAA"
                 value={form.data}
+                disabled={Boolean(tecnicoLogado && evolucaoId)}
                 onChange={(e) => atualizar("data", mascaraData(e.target.value))}
               />,
             )}
@@ -209,6 +278,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
               <select
                 className={inputClass}
                 value={form.turno}
+                disabled={Boolean(tecnicoLogado && evolucaoId)}
                 onChange={(e) => atualizar("turno", e.target.value as Form["turno"])}
               >
                 <option>Manhã</option>
@@ -219,7 +289,9 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
             {campo(
               "tecnicoId",
               "Técnico responsável",
-              <>
+              tecnicoLogado ? (
+                <input className={inputClass} value={tecnicoLogado.nome} readOnly />
+              ) : (<>
                 <select
                   className={inputClass}
                   value={form.tecnicoId}
@@ -236,7 +308,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
                 {form.pacienteId && !carregando && tecnicosDoPaciente.length === 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">Nenhum técnico vinculado a este paciente.</p>
                 )}
-              </>,
+              </>),
             )}
             {campo(
               "status",
@@ -262,6 +334,23 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
               )}
             </div>
 
+            <div className="space-y-3 md:col-span-2">
+              <label className="block text-sm font-medium text-foreground" htmlFor="fotos-evolucao">Fotos do atendimento (opcional)</label>
+              <p className="text-xs text-muted-foreground">Até 3 imagens. Inclua somente fotos necessárias ao registro e autorizadas.</p>
+              <input id="fotos-evolucao" type="file" accept="image/jpeg,image/png,image/webp" multiple
+                disabled={processandoFotos || fotos.length >= 3}
+                className={inputClass}
+                onChange={(e) => { void adicionarFotos(e.target.files); e.target.value = ""; }} />
+              {processandoFotos && <p className="text-sm text-muted-foreground">Preparando imagens...</p>}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {fotos.map((foto, i) => (
+                  <div key={i} className="space-y-2 rounded-lg border border-border p-2">
+                    <img src={foto} alt={`Foto do atendimento ${i + 1}`} className="h-32 w-full rounded object-contain" />
+                    <Button type="button" variant="outline" disabled={processandoFotos} onClick={() => setFotos((atuais) => atuais.filter((_, indice) => indice !== i))}>Remover</Button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </section>
         </fieldset>
         <div className="flex flex-wrap justify-end gap-3">
@@ -275,7 +364,7 @@ export function EvolutionForm({ evolucaoId, pacienteInicial }: { evolucaoId?: st
           </Button>
           <Button variant="ghost"
             type="submit"
-            disabled={carregando || salvando || Boolean(evolucaoId && !original)}
+            disabled={processandoFotos || carregando || salvando || !pronto || bloqueado || Boolean(evolucaoId && !original)}
             className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {salvando ? "Salvando..." : evolucaoId ? "Salvar alterações" : "Salvar"}

@@ -64,6 +64,7 @@ function TecnicosPage() {
   const [mensagem, setMensagem] = useState("");
 
   const [busca, setBusca] = useState("");
+  const [ordem, setOrdem] = useState<"az" | "za">("az");
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
@@ -106,18 +107,13 @@ function TecnicosPage() {
   const tecnicosFiltrados = useMemo(() => {
     const termo = busca.toLowerCase().trim();
 
-    if (!termo) {
-      return tecnicos;
-    }
-
-    return tecnicos.filter((tecnico) => {
-      return (
-        tecnico.nome.toLowerCase().includes(termo) ||
-        tecnico.cpf.toLowerCase().includes(termo) ||
-        tecnico.coren.toLowerCase().includes(termo)
-      );
-    });
-  }, [tecnicos, busca]);
+    return tecnicos.filter((tecnico) => !termo ||
+      tecnico.nome.toLowerCase().includes(termo) ||
+      tecnico.cpf.toLowerCase().includes(termo) ||
+      tecnico.coren.toLowerCase().includes(termo)
+    ).sort((a, b) => (ordem === "az" ? 1 : -1) *
+      a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+  }, [tecnicos, busca, ordem]);
 
   /* =========================
      ABRIR DETALHES
@@ -266,7 +262,8 @@ function TecnicosPage() {
 
       {/* PESQUISA */}
 
-      <div className="relative max-w-xl">
+      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="relative flex-1">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
         <input
@@ -276,6 +273,14 @@ function TecnicosPage() {
           placeholder="Buscar por nome, CPF ou COREN"
           className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
+      </div>
+
+        <select aria-label="Ordenar por nome" value={ordem}
+          onChange={(e) => setOrdem(e.target.value === "za" ? "za" : "az")}
+          className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary sm:w-40">
+          <option value="az">Nome: A–Z</option>
+          <option value="za">Nome: Z–A</option>
+        </select>
       </div>
 
       {/* TABELA */}

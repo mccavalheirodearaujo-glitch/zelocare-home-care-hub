@@ -1,3 +1,4 @@
+import { auth } from "@/lib/firebase";
 import { compararEvolucoes, dataParaCalendario, dataDoCalendario, filtrarEvolucoesPorPeriodo } from "@/lib/ordenacao";
 import { FileDown } from "lucide-react";
 import { gerarPdfEvolucoes } from "@/lib/pdfEvolucoes";
@@ -31,8 +32,11 @@ export const Route = createFileRoute("/_dashboard/evolucoes/")({
 });
 
 function EvolucoesPage() {
+  const administradora = auth.currentUser?.uid === "ujUV7cr9KVZrmt4UFU993UrsUOk2";
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [pesquisa, setPesquisa] = useState("");
+  const [ordem, setOrdem] = useState<"az" | "za">("az");
+  const [statusPaciente, setStatusPaciente] = useState("");
   const [pacienteId, setPacienteId] = useState("");
   const [evolucoes, setEvolucoes] = useState<Evolucao[]>([]);
   const [mensagem, setMensagem] = useState("");
@@ -107,8 +111,12 @@ function EvolucoesPage() {
 
   const pacientesFiltrados = useMemo(() => {
     const termo = pesquisa.trim().toLocaleLowerCase("pt-BR");
-    return pacientes.filter((paciente) => !termo || paciente.nome.toLocaleLowerCase("pt-BR").includes(termo));
-  }, [pacientes, pesquisa]);
+    return pacientes.filter((paciente) =>
+      (!termo || paciente.nome.toLocaleLowerCase("pt-BR").includes(termo)) &&
+      (!statusPaciente || paciente.status === statusPaciente)
+    ).sort((a, b) => (ordem === "az" ? 1 : -1) *
+      a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+  }, [pacientes, pesquisa, statusPaciente, ordem]);
 
   const selecionarPaciente = (id: string) => {
     setPacienteId(id);
@@ -171,7 +179,8 @@ function EvolucoesPage() {
 
       {!pacienteSelecionado ? (
         <section className="space-y-4">
-          <label className="relative block">
+          <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="relative block flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <span className="sr-only">Pesquisar paciente</span>
             <input
@@ -181,6 +190,22 @@ function EvolucoesPage() {
               className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
+          <select aria-label="Status do paciente" value={statusPaciente}
+            onChange={(e) => setStatusPaciente(e.target.value)}
+            className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary sm:w-48">
+            <option value="">Todos os status</option>
+            <option value="Ativo">Ativos</option>
+            <option value="Internado">Internados</option>
+            <option value="Suspenso">Suspensos</option>
+            <option value="Óbito">Óbitos</option>
+          </select>
+          <select aria-label="Ordenar por nome" value={ordem}
+          onChange={(e) => setOrdem(e.target.value === "za" ? "za" : "az")}
+          className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-primary sm:w-40">
+          <option value="az">Nome: A–Z</option>
+          <option value="za">Nome: Z–A</option>
+        </select>
+          </div>
           {carregandoPacientes && <p className="text-sm text-muted-foreground">Carregando pacientes...</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pacientesFiltrados.map((paciente) => (
@@ -198,9 +223,9 @@ function EvolucoesPage() {
               </Button>
             ))}
           </div>
-          {!carregandoPacientes && !pacientesFiltrados.length && (
+          {!carregandoPacientes && !erroCarregamento && !pacientesFiltrados.length && (
             <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-              {pesquisa ? "Nenhum paciente encontrado." : "Nenhum paciente cadastrado."}
+              {pesquisa || statusPaciente ? "Nenhum paciente encontrado." : administradora ? "Nenhum paciente cadastrado." : "Nenhum paciente vinculado ao seu cadastro."}
             </p>
           )}
         </section>
@@ -257,6 +282,7 @@ function EvolucoesPage() {
             >
               Limpar
             </Button>
+            {administradora && (
             <Button variant="ghost"
               type="button"
               onClick={() => {
@@ -279,6 +305,7 @@ function EvolucoesPage() {
               <FileDown className="h-4 w-4" />
               Exportar período em PDF
             </Button>
+            )}
             {erro && <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{erro}</p>}
           </div>
 
@@ -321,6 +348,7 @@ function EvolucoesPage() {
                       >
                         <Eye className="h-4 w-4" />
                       </Link>
+                      {(administradora || evolucao.status === "Aberta") && (
                       <Link
                         to="/evolucoes/$evolucaoId/editar"
                         params={{ evolucaoId: evolucao.id }}
@@ -330,11 +358,12 @@ function EvolucoesPage() {
                       >
                         <Pencil className="h-4 w-4" />
                       </Link>
+                      )}
                     </div>
                   </article>
                 ))}
               </div>
-              {!historico.length && (
+              {!erroCarregamento && !historico.length && (
                 <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
                   {periodo.inicio || periodo.fim
                     ? "Nenhuma evolução encontrada neste período."

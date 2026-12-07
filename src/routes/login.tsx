@@ -1,17 +1,22 @@
+
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { HeartPulse } from "lucide-react";
+import { HeartPulse, Eye, EyeOff } from "lucide-react";
 
 import {
   signInWithEmailAndPassword,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
+  signOut,
 } from "firebase/auth";
 
 import { auth } from "@/lib/firebase";
+
+const ADMIN_UID = "ujUV7cr9KVZrmt4UFU993UrsUOk2";
+const DOMINIO_INTERNO = "zelocare.local";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -47,6 +52,7 @@ function LoginPage() {
 
   const [login, setLogin] = useState("");
   const [senha, setSenha] = useState("");
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [lembrar, setLembrar] = useState(false);
 
   const [carregando, setCarregando] = useState(false);
@@ -54,33 +60,124 @@ function LoginPage() {
 
   const entrar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (carregando) return;
+
     setErro("");
 
-    if (!login.trim() || !senha.trim()) {
-      setErro("Preencha seu e-mail e sua senha.");
+    const identificador = login.trim().toLowerCase();
+
+    if (!identificador || !senha) {
+      setErro("Preencha seu usuário ou e-mail e sua senha.");
       return;
     }
 
+    let emailLogin: string;
+
+    if (identificador.includes("@")) {
+      emailLogin = identificador;
+    } else {
+      const usuarioValido =
+        /^zch_[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(
+          identificador,
+        );
+
+      if (!usuarioValido) {
+        setErro("Informe um usuário ou e-mail válido.");
+        return;
+      }
+
+      emailLogin = `${identificador}@${DOMINIO_INTERNO}`;
+    }
+
+    setMostrarSenha(false);
     setCarregando(true);
 
+    let autenticado = false;
+
     try {
-      await setPersistence(auth, lembrar ? browserLocalPersistence : browserSessionPersistence);
+      await setPersistence(
+        auth,
+        lembrar
+          ? browserLocalPersistence
+          : browserSessionPersistence,
+      );
 
-      await signInWithEmailAndPassword(auth, login.trim(), senha);
+      const credencial = await signInWithEmailAndPassword(
+        auth,
+        emailLogin,
+        senha,
+      );
 
-      await navigate({ to: "/home" });
+      autenticado = true;
+
+      const usuario = credencial.user;
+
+      const token = await usuario.getIdTokenResult(true);
+
+      if (usuario.uid === ADMIN_UID) {
+        setSenha("");
+
+        await navigate({
+          to: "/home",
+          replace: true,
+        });
+
+        return;
+      }
+
+      const tecnicoAutorizado =
+        token.claims['papel'] === "tecnico" &&
+        typeof token.claims['tecnicoId'] === "string" &&
+        token.claims['tecnicoId'].length > 0;
+
+      if (tecnicoAutorizado) {
+        setSenha("");
+
+        await navigate({
+          to: "/inicio-tecnico",
+          replace: true,
+        });
+
+        return;
+      }
+
+      await signOut(auth);
+
+      autenticado = false;
+
+      setErro("Esta conta não possui autorização para acessar o ZeloCare.");
     } catch (error: unknown) {
-      const codigo = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+      if (autenticado) {
+        try {
+          await signOut(auth);
+        } catch {
+          setErro("Não foi possível encerrar a sessão. Atualize a página e tente novamente.");
+          return;
+        }
+      }
+
+      const codigo =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error
+          ? String(error.code)
+          : "";
 
       switch (codigo) {
         case "auth/invalid-email":
-          setErro("Digite um endereço de e-mail válido.");
+          setErro("Informe um usuário ou e-mail válido.");
           break;
 
         case "auth/invalid-credential":
         case "auth/wrong-password":
         case "auth/user-not-found":
-          setErro("E-mail ou senha incorretos.");
+        case "auth/invalid-login-credentials":
+          setErro("Usuário, e-mail ou senha incorretos.");
+          break;
+
+        case "auth/user-disabled":
+          setErro("Sua conta está desativada. Entre em contato com a administração.");
           break;
 
         case "auth/too-many-requests":
@@ -92,7 +189,7 @@ function LoginPage() {
           break;
 
         case "auth/operation-not-allowed":
-          setErro("O login por e-mail e senha não está habilitado no Firebase.");
+          setErro("O login não está habilitado no Firebase.");
           break;
 
         default:
@@ -111,27 +208,36 @@ function LoginPage() {
             <HeartPulse className="h-7 w-7" />
           </div>
 
-          <h1 className="text-3xl font-bold  text-primary">ZeloCare</h1>
+          <h1 className="text-3xl font-bold text-primary">
+            ZeloCare
+          </h1>
 
-          <p className="mt-2 text-sm text-muted-foreground">Sistema integrado para gestão de clínicas de Home Care</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sistema integrado para gestão de clínicas de Home Care
+          </p>
         </div>
 
         <form onSubmit={entrar} className="space-y-5">
           <div className="space-y-2">
-            <label htmlFor="login" className="text-sm font-medium text-foreground">
-              E-mail
+            <label
+              htmlFor="login"
+              className="text-sm font-medium text-foreground"
+            >
+              Usuário ou e-mail
             </label>
 
             <input
               id="login"
-              type="email"
+              type="text"
               value={login}
               onChange={(e) => {
                 setLogin(e.target.value);
                 setErro("");
               }}
-              placeholder="Digite seu e-mail"
-              autoComplete="email"
+              placeholder="Digite seu usuário ou e-mail"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               required
               disabled={carregando}
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
@@ -139,24 +245,46 @@ function LoginPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="senha" className="text-sm font-medium text-foreground">
+            <label
+              htmlFor="senha"
+              className="text-sm font-medium text-foreground"
+            >
               Senha
             </label>
 
-            <input
-              id="senha"
-              type="password"
-              value={senha}
-              onChange={(e) => {
-                setSenha(e.target.value);
-                setErro("");
-              }}
-              placeholder="Digite sua senha"
-              autoComplete="current-password"
-              required
-              disabled={carregando}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-            />
+            <div className="relative">
+              <input
+                id="senha"
+                type={mostrarSenha ? "text" : "password"}
+                value={senha}
+                onChange={(e) => {
+                  setSenha(e.target.value);
+                  setErro("");
+                }}
+                placeholder="Digite sua senha"
+                autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                disabled={carregando}
+                className="w-full rounded-lg border border-input bg-background py-2.5 pl-3 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+
+              <button
+                type="button"
+                onClick={() => setMostrarSenha((atual) => !atual)}
+                disabled={carregando}
+                aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                title={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+              >
+                {mostrarSenha ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -167,11 +295,15 @@ function LoginPage() {
               disabled={carregando}
               className="h-4 w-4 rounded border-input accent-primary"
             />
+
             Lembrar acesso
           </label>
 
           {erro && (
-            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            >
               {erro}
             </div>
           )}

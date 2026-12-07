@@ -1,7 +1,7 @@
 import { listarVinculosFirestore, type Vinculo } from "@/lib/vinculos";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { gerarPdfTabela } from "@/lib/pdfEvolucoes";
+import { gerarPdfTabela, gerarPdfFichaPaciente } from "@/lib/pdfEvolucoes";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
@@ -76,6 +76,8 @@ function PacientesPage() {
   const [mensagem, setMensagem] = useState("");
 
   const [busca, setBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useState("Todos");
+  const [ordemNome, setOrdemNome] = useState("az");
 
   const [idsTecnicosVinculados, setIdsTecnicosVinculados] = useState<string[]>([]);
 
@@ -128,16 +130,19 @@ function PacientesPage() {
   ========================= */
 
   const pacientesFiltrados = useMemo(() => {
-    const termo = busca.toLowerCase().trim();
+    const normalizar = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const termo = normalizar(busca);
+    const cpfBusca = busca.replace(/\D/g, "");
+    const buscaCpf = /^[\d.\-\s]+$/.test(busca) && cpfBusca.length > 0;
+    const comparador = new Intl.Collator("pt-BR", { sensitivity: "base" });
 
-    if (!termo) {
-      return pacientes;
-    }
-
-    return pacientes.filter(
-      (paciente) => paciente.nome.toLowerCase().includes(termo) || paciente.cpf.toLowerCase().includes(termo),
-    );
-  }, [pacientes, busca]);
+    return pacientes.filter((paciente) => {
+      const correspondeBusca = !termo || normalizar(paciente.nome || "").includes(termo) ||
+        (buscaCpf && (paciente.cpf || "").replace(/\D/g, "").includes(cpfBusca));
+      const correspondeStatus = filtroStatus === "Todos" || normalizar(paciente.status || "") === normalizar(filtroStatus);
+      return correspondeBusca && correspondeStatus;
+    }).sort((a, b) => (ordemNome === "az" ? 1 : -1) * comparador.compare(a.nome, b.nome));
+  }, [pacientes, busca, filtroStatus, ordemNome]);
 
   /* =========================
      ABRIR DETALHES
@@ -200,337 +205,6 @@ function PacientesPage() {
   };
 
   /* =========================
-     SEGURANÇA HTML
-  ========================= */
-
-  const escaparHTML = (valor: string | undefined) => {
-    return (valor || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  };
-
-  /* =========================
-     ABRIR JANELA DE RELATÓRIO
-  ========================= */
-
-  const abrirRelatorio = (titulo: string, conteudo: string) => {
-    const janela = window.open("", "_blank", "width=1200,height=800");
-
-    if (!janela) {
-      window.alert("Não foi possível abrir o relatório. Verifique se o navegador está bloqueando pop-ups.");
-
-      return;
-    }
-
-    const agora = new Date();
-
-    const data = agora.toLocaleDateString("pt-BR");
-
-    const hora = agora.toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    janela.document.write(`
-      <!DOCTYPE html>
-
-      <html lang="pt-BR">
-
-        <head>
-
-          <meta charset="UTF-8" />
-
-          <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0"
-          />
-
-          <title>${escaparHTML(titulo)} - ZeloCare</title>
-
-          <style>
-
-            @page {
-              size: A4 landscape;
-              margin: 14mm;
-            }
-
-            * {
-              box-sizing: border-box;
-            }
-
-            body {
-              margin: 0;
-              background: #ffffff;
-              color: #17211b;
-              font-family: Arial, Helvetica, sans-serif;
-              font-size: 10px;
-            }
-
-            .documento {
-              width: 100%;
-            }
-
-            .cabecalho {
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              gap: 20px;
-              padding-bottom: 14px;
-              border-bottom: 2px solid #178b50;
-            }
-
-            .marca {
-              display: flex;
-              align-items: center;
-              gap: 10px;
-            }
-
-            .simbolo {
-              display: flex;
-              width: 38px;
-              height: 38px;
-              align-items: center;
-              justify-content: center;
-              border-radius: 9px;
-              background: #178b50;
-              color: #ffffff;
-              font-size: 20px;
-              font-weight: bold;
-            }
-
-            .marca-nome {
-              margin: 0;
-              color: #178b50;
-              font-size: 22px;
-              font-weight: 700;
-            }
-
-            .marca-descricao {
-              margin: 3px 0 0;
-              color: #66736b;
-              font-size: 9px;
-            }
-
-            .emissao {
-              text-align: right;
-              color: #66736b;
-              font-size: 9px;
-              line-height: 1.5;
-            }
-
-            .titulo {
-              margin: 20px 0 16px;
-            }
-
-            .titulo h1 {
-              margin: 0;
-              font-size: 17px;
-            }
-
-            .titulo p {
-              margin: 5px 0 0;
-              color: #66736b;
-              font-size: 9px;
-            }
-
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              table-layout: fixed;
-            }
-
-            thead {
-              display: table-header-group;
-            }
-
-            tr {
-              page-break-inside: avoid;
-            }
-
-            th {
-              padding: 8px 6px;
-              border: 1px solid #d9e2dc;
-              background: #f0f6f2;
-              color: #25362c;
-              font-size: 8px;
-              text-align: left;
-            }
-
-            td {
-              padding: 8px 6px;
-              border: 1px solid #d9e2dc;
-              color: #34463b;
-              font-size: 8px;
-              line-height: 1.4;
-              vertical-align: top;
-              overflow-wrap: anywhere;
-            }
-
-            tbody tr:nth-child(even) {
-              background: #fafcfb;
-            }
-
-            .ficha-grid {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 12px;
-            }
-
-            .bloco {
-              border: 1px solid #d9e2dc;
-              border-radius: 8px;
-              padding: 14px;
-              page-break-inside: avoid;
-            }
-
-            .bloco-largo {
-              grid-column: 1 / -1;
-            }
-
-            .bloco h2 {
-              margin: 0 0 12px;
-              color: #178b50;
-              font-size: 12px;
-            }
-
-            .campo {
-              margin-bottom: 9px;
-            }
-
-            .campo:last-child {
-              margin-bottom: 0;
-            }
-
-            .rotulo {
-              display: block;
-              margin-bottom: 2px;
-              color: #66736b;
-              font-size: 8px;
-              font-weight: 700;
-            }
-
-            .valor {
-              color: #17211b;
-              font-size: 10px;
-            }
-
-            .rodape {
-              display: flex;
-              justify-content: space-between;
-              gap: 20px;
-              margin-top: 14px;
-              padding-top: 9px;
-              border-top: 1px solid #d9e2dc;
-              color: #7a857e;
-              font-size: 8px;
-            }
-
-            .acoes {
-              margin-top: 20px;
-              text-align: right;
-            }
-
-            .botao {
-              border: 0;
-              border-radius: 7px;
-              background: #178b50;
-              color: #ffffff;
-              cursor: pointer;
-              padding: 10px 16px;
-              font-size: 12px;
-              font-weight: 700;
-            }
-
-            @media print {
-
-              body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-              }
-
-              .acoes {
-                display: none;
-              }
-
-            }
-
-          </style>
-
-        </head>
-
-        <body>
-
-          <main class="documento">
-
-            <header class="cabecalho">
-
-              <div class="marca">
-
-                <div class="simbolo">
-                  +
-                </div>
-
-                <div>
-
-                  <p class="marca-nome">
-                    ZeloCare
-                  </p>
-
-                  <p class="marca-descricao">
-                    Sistema de Gestão de Home Care
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div class="emissao">
-
-                <strong>Data de emissão</strong><br />
-
-                ${data} às ${hora}
-
-              </div>
-
-            </header>
-
-            ${conteudo}
-
-            <footer class="rodape">
-
-              <span>ZeloCare</span>
-
-              <span>
-                Documento emitido em ${data}
-              </span>
-
-            </footer>
-
-            <div class="acoes">
-
-              <Button variant="ghost"
-                class="botao"
-                onclick="window.print()"
-              >
-                Imprimir / Salvar como PDF
-              </Button>
-
-            </div>
-
-          </main>
-
-        </body>
-
-      </html>
-    `);
-
-    janela.document.close();
-  };
-
-  /* =========================
      PDF GERAL
   ========================= */
 
@@ -556,158 +230,11 @@ function PacientesPage() {
 
   const exportarFicha = (paciente: Paciente) => {
     const ids = vinculos.filter((v) => v.pacienteId === paciente.id).map((v) => v.tecnicoId);
-
-    const nomesTecnicos = tecnicos
-      .filter((tecnico) => ids.includes(tecnico.id))
-      .map((tecnico) => `Téc. Enfermagem ${tecnico.nome} — ${tecnico.coren || "COREN não informado"}`);
-
-    const tecnicosTexto = nomesTecnicos.length
-      ? nomesTecnicos.map((nome) => `<div class="campo"><span class="valor">${escaparHTML(nome)}</span></div>`).join("")
-      : `<div class="campo"><span class="valor">Nenhum técnico vinculado.</span></div>`;
-
-    const conteudo = `
-      <section class="titulo">
-
-        <h1>
-          Ficha do Paciente
-        </h1>
-
-        <p>
-          ${escaparHTML(paciente.nome)}
-        </p>
-
-      </section>
-
-      <div class="ficha-grid">
-
-        <section class="bloco">
-
-          <h2>
-            Dados do paciente
-          </h2>
-
-          <div class="campo">
-            <span class="rotulo">
-              Nome completo
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.nome) || "Não informado"}
-            </span>
-          </div>
-
-          <div class="campo">
-            <span class="rotulo">
-              CPF
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.cpf) || "Não informado"}
-            </span>
-          </div>
-
-          <div class="campo">
-            <span class="rotulo">
-              Data de nascimento
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.nascimento) || "Não informado"}
-            </span>
-          </div>
-
-        </section>
-
-        <section class="bloco">
-
-          <h2>
-            Atendimento
-          </h2>
-
-          <div class="campo">
-            <span class="rotulo">
-              Tipo de atendimento
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.tipoAtendimento) || "Não informado"}
-            </span>
-          </div>
-
-          <div class="campo">
-            <span class="rotulo">
-              Status
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.status) || "Não informado"}
-            </span>
-          </div>
-
-        </section>
-
-        <section class="bloco">
-
-          <h2>
-            Responsável
-          </h2>
-
-          <div class="campo">
-            <span class="rotulo">
-              Nome do responsável
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.responsavel) || "Não informado"}
-            </span>
-          </div>
-
-          <div class="campo">
-            <span class="rotulo">
-              Telefone
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(paciente.telefoneResponsavel) || "Não informado"}
-            </span>
-          </div>
-
-        </section>
-
-        <section class="bloco">
-
-          <h2>
-            Endereço
-          </h2>
-
-          <div class="campo">
-
-            <span class="rotulo">
-              Endereço completo
-            </span>
-
-            <span class="valor">
-              ${escaparHTML(enderecoCompleto(paciente))}
-            </span>
-
-          </div>
-
-        </section>
-
-        <section class="bloco bloco-largo">
-
-          <h2>
-            Técnicos vinculados
-          </h2>
-
-          ${tecnicosTexto}
-
-        </section>
-
-      </div>
-    `;
-
-    abrirRelatorio(`Ficha - ${paciente.nome}`, conteudo);
+    const equipe = tecnicos.filter((tecnico) => ids.includes(tecnico.id));
+    void gerarPdfFichaPaciente(paciente, equipe, enderecoCompleto(paciente)).catch((erro) => {
+      console.error("Erro ao gerar ficha:", erro);
+      window.alert("Não foi possível gerar o PDF. Tente novamente.");
+    });
   };
 
   return (
@@ -719,7 +246,7 @@ function PacientesPage() {
           <h2 className="text-xl font-bold text-foreground">Pacientes</h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            {pacientes.length === 1 ? "1 paciente cadastrado" : `${pacientes.length} pacientes cadastrados`}
+            {`${pacientesFiltrados.length} de ${pacientes.length} pacientes cadastrados`}
           </p>
         </div>
 
@@ -766,16 +293,31 @@ function PacientesPage() {
 
       {/* BUSCA */}
 
-      <div className="relative max-w-xl">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_190px_190px]">
+      <div className="relative sm:col-span-2 lg:col-span-1">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
         <input
           type="search"
+          aria-label="Buscar por nome ou CPF"
           value={busca}
           onChange={(evento) => setBusca(evento.target.value)}
           placeholder="Buscar por nome ou CPF"
           className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
+      </div>
+
+        <select aria-label="Filtrar por status" value={filtroStatus} onChange={(evento) => setFiltroStatus(evento.target.value)} className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          <option value="Todos">Todos os status</option>
+          <option value="Ativo">Ativos</option>
+          <option value="Internado">Internados</option>
+          <option value="Suspenso">Suspensos</option>
+          <option value="Óbito">Óbitos</option>
+        </select>
+        <select aria-label="Ordenar por nome" value={ordemNome} onChange={(evento) => setOrdemNome(evento.target.value)} className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          <option value="az">Nome: A–Z</option>
+          <option value="za">Nome: Z–A</option>
+        </select>
       </div>
 
       {/* TABELA */}
@@ -879,7 +421,7 @@ function PacientesPage() {
 
             <p className="font-medium text-foreground">Nenhum paciente encontrado</p>
 
-            <p className="mt-1 text-sm text-muted-foreground">{busca ? "Verifique o nome ou CPF informado." : "Nenhum paciente cadastrado."}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{busca || filtroStatus !== "Todos" ? "Nenhum paciente corresponde aos filtros selecionados." : "Nenhum paciente cadastrado."}</p>
           </div>
         )}
       </div>
